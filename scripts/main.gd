@@ -20,6 +20,11 @@ func _ready() -> void:
 	_create_road()
 	var roadside := preload("res://scripts/systems/roadside_generator.gd").new()
 	add_child(roadside)
+	var traffic := preload("res://scripts/systems/traffic_spawner.gd").new()
+	traffic.vehicle_count = 6
+	traffic.road_width = 16.0
+	traffic.spawn_length = 145.0
+	add_child(traffic)
 	_create_truck()
 	_create_cameras()
 	_create_hud()
@@ -166,6 +171,8 @@ func _create_truck() -> void:
 	white.albedo_color = Color(0.82, 0.84, 0.86)
 	trailer.material_override = white
 	truck.add_child(trailer)
+	_add_front_lights()
+	_add_mirrors()
 
 	_add_wheel(Vector3(-1.18, -0.76, -1.35), true, false)
 	_add_wheel(Vector3(1.18, -0.76, -1.35), true, false)
@@ -185,7 +192,64 @@ func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 	wheel.damping_relaxation = 0.55
 	wheel.wheel_friction_slip = 3.2
 	truck.add_child(wheel)
+	var tire := MeshInstance3D.new()
+	var tire_mesh := CylinderMesh.new()
+	tire_mesh.top_radius = 0.52
+	tire_mesh.bottom_radius = 0.52
+	tire_mesh.height = 0.34
+	tire.mesh = tire_mesh
+	tire.rotation_degrees.z = 90.0
+	var tire_mat := StandardMaterial3D.new()
+	tire_mat.albedo_color = Color(0.035, 0.04, 0.045)
+	tire_mat.roughness = 0.95
+	tire.material_override = tire_mat
+	wheel.add_child(tire)
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.19
+	hub_mesh.bottom_radius = 0.19
+	hub_mesh.height = 0.36
+	hub.mesh = hub_mesh
+	hub.rotation_degrees.z = 90.0
+	var hub_mat := StandardMaterial3D.new()
+	hub_mat.albedo_color = Color(0.55, 0.58, 0.62)
+	hub_mat.metallic = 0.75
+	hub.material_override = hub_mat
+	wheel.add_child(hub)
 	wheels.append(wheel)
+
+func _add_front_lights() -> void:
+	for side in [-1.0, 1.0]:
+		var lamp := MeshInstance3D.new()
+		var lamp_mesh := BoxMesh.new()
+		lamp_mesh.size = Vector3(0.42, 0.28, 0.08)
+		lamp.mesh = lamp_mesh
+		lamp.position = Vector3(side * 0.82, 1.35, -1.9)
+		var lamp_mat := StandardMaterial3D.new()
+		lamp_mat.albedo_color = Color(1.0, 0.91, 0.62)
+		lamp_mat.emission_enabled = true
+		lamp_mat.emission = Color(0.8, 0.68, 0.35)
+		lamp.material_override = lamp_mat
+		truck.add_child(lamp)
+
+func _add_mirrors() -> void:
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var arm_mesh := BoxMesh.new()
+		arm_mesh.size = Vector3(0.07, 0.07, 0.72)
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side * 1.28, 2.05, -1.05)
+		var metal := StandardMaterial3D.new()
+		metal.albedo_color = Color(0.12, 0.13, 0.15)
+		arm.material_override = metal
+		truck.add_child(arm)
+		var mirror := MeshInstance3D.new()
+		var mirror_mesh := BoxMesh.new()
+		mirror_mesh.size = Vector3(0.16, 0.42, 0.32)
+		mirror.mesh = mirror_mesh
+		mirror.position = Vector3(side * 1.38, 2.12, -1.36)
+		mirror.material_override = metal
+		truck.add_child(mirror)
 
 func _create_cameras() -> void:
 	var exterior := Camera3D.new()
