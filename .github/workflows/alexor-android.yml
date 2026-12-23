@@ -1,4 +1,4 @@
-name: Alexor Launcher Android CI
+name: NovaReal Launcher Android CI
 
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
           branch: buildjre8
           name: jre8-pojav
 
-      - name: Apply Alexor interface layer
+      - name: Apply NovaReal interface layer
         run: python3 branding/apply_branding.py
 
       - name: Generate language list
