@@ -9,6 +9,7 @@ var cameras: Array[Camera3D] = []
 var telemetry: Label
 
 func _ready() -> void:
+	_setup_input_actions()
 	_create_test_world()
 	truck = _create_truck()
 	_create_cameras()
@@ -116,3 +117,20 @@ func _create_hud() -> void:
 func _update_hud() -> void:
 	if is_instance_valid(telemetry):
 		telemetry.text = "ALEXOR TRUCK SIMULATOR     %03d km/h     COMBUSTIBLE %d%%" % [roundi(speed_kmh), roundi(fuel)]
+
+func _setup_input_actions() -> void:
+	_add_key_action("accelerate", KEY_W)
+	_add_key_action("accelerate", KEY_UP)
+	_add_key_action("brake", KEY_S)
+	_add_key_action("brake", KEY_DOWN)
+	_add_key_action("steer_left", KEY_A)
+	_add_key_action("steer_left", KEY_LEFT)
+	_add_key_action("steer_right", KEY_D)
+	_add_key_action("steer_right", KEY_RIGHT)
+
+func _add_key_action(action_name: String, keycode: Key) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	var event := InputEventKey.new()
+	event.physical_keycode = keycode
+	InputMap.action_add_event(action_name, event)
