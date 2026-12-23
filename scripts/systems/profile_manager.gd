@@ -1,5 +1,4 @@
 extends Node
-class_name ProfileManager
 
 signal active_profile_changed(profile: Dictionary)
 
