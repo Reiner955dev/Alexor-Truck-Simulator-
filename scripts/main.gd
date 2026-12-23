@@ -1,146 +1,47 @@
 extends Node3D
 
-var truck: Node3D
-var speed_kmh := 0.0
-var fuel := 100.0
-var steering := 0.0
-var camera_mode := 0
+const MAX_ENGINE_FORCE := 4200.0
+const MAX_BRAKE_FORCE := 85.0
+const MAX_STEER_ANGLE := 0.38
+const FUEL_RATE := 0.00018
+
+var truck: VehicleBody3D
+var wheels: Array[VehicleWheel3D] = []
 var cameras: Array[Camera3D] = []
+var camera_mode := 0
+var fuel := 100.0
 var telemetry: Label
+var speed_kmh := 0.0
 
 func _ready() -> void:
 	_setup_input_actions()
-	_create_test_world()
-	var traffic := TrafficSpawner.new()
-	traffic.name = "Traffic"
-	add_child(traffic)
-	truck = _create_truck()
+	_create_environment()
+	_create_road()
+	_create_truck()
 	_create_cameras()
 	_create_hud()
 	_set_camera(0)
 
 func _physics_process(delta: float) -> void:
+	if truck == null:
+		return
 	var throttle := Input.get_action_strength("accelerate")
-	var brake := Input.get_action_strength("brake")
+	var brake_input := Input.get_action_strength("brake")
 	var steer_input := Input.get_axis("steer_left", "steer_right")
-	speed_kmh = move_toward(speed_kmh, throttle * 90.0, 24.0 * delta)
-	speed_kmh = move_toward(speed_kmh, 0.0, brake * 55.0 * delta)
-	steering = move_toward(steering, steer_input, 3.0 * delta)
-	truck.position.z -= (speed_kmh / 3.6) * delta
-	truck.rotation.y = lerp_angle(truck.rotation.y, -steering * 0.28, 3.0 * delta)
-	fuel = maxf(0.0, fuel - throttle * 0.025 * delta)
+	var speed_mps := truck.linear_velocity.length()
+	speed_kmh = speed_mps * 3.6
+	var speed_limit_factor := clampf(1.0 - speed_kmh / 125.0, 0.12, 1.0)
+	truck.engine_force = throttle * MAX_ENGINE_FORCE * speed_limit_factor
+	truck.brake = brake_input * MAX_BRAKE_FORCE
+	for wheel in wheels:
+		if wheel.use_as_steering:
+			wheel.steering = -steer_input * MAX_STEER_ANGLE
+	fuel = maxf(0.0, fuel - throttle * FUEL_RATE * speed_mps * delta)
 	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C:
 		_set_camera((camera_mode + 1) % cameras.size())
-
-func _create_test_world() -> void:
-	var road := MeshInstance3D.new()
-	var road_mesh := BoxMesh.new()
-	road_mesh.size = Vector3(12, 0.3, 500)
-	road.mesh = road_mesh
-	road.position = Vector3(0, -0.2, -180)
-	var road_mat := StandardMaterial3D.new()
-	road_mat.albedo_color = Color(0.12, 0.13, 0.15)
-	road.material_override = road_mat
-	add_child(road)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.shadow_enabled = true
-	add_child(sun)
-	var env := WorldEnvironment.new()
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	env.environment = environment
-	add_child(env)
-
-func _create_truck() -> Node3D:
-	var root := Node3D.new()
-	root.name = "Truck"
-	add_child(root)
-	var cab := MeshInstance3D.new()
-	var cab_mesh := BoxMesh.new()
-	cab_mesh.size = Vector3(2.4, 2.6, 3.0)
-	cab.mesh = cab_mesh
-	cab.position.y = 1.65
-	var cab_mat := StandardMaterial3D.new()
-	cab_mat.albedo_color = Color(0.72, 0.08, 0.06)
-	cab.material_override = cab_mat
-	root.add_child(cab)
-	var trailer := MeshInstance3D.new()
-	var trailer_mesh := BoxMesh.new()
-	trailer_mesh.size = Vector3(2.5, 3.2, 7.0)
-	trailer.mesh = trailer_mesh
-	trailer.position = Vector3(0, 1.8, 5.0)
-	var trailer_mat := StandardMaterial3D.new()
-	trailer_mat.albedo_color = Color(0.78, 0.8, 0.82)
-	trailer.material_override = trailer_mat
-	root.add_child(trailer)
-	return root
-
-func _create_cameras() -> void:
-	var exterior := Camera3D.new()
-	exterior.position = Vector3(0, 5, 11)
-	exterior.look_at(Vector3(0, 1.5, 0))
-	truck.add_child(exterior)
-	cameras.append(exterior)
-	var interior := Camera3D.new()
-	interior.position = Vector3(0, 2.1, -0.25)
-	interior.rotation_degrees = Vector3(-5, 0, 0)
-	truck.add_child(interior)
-	cameras.append(interior)
-	var cinematic := Camera3D.new()
-	cinematic.position = Vector3(7, 4, 8)
-	cinematic.look_at(Vector3(0, 1, -2))
-	truck.add_child(cinematic)
-	cameras.append(cinematic)
-
-func _set_camera(index: int) -> void:
-	if cameras.is_empty():
-		return
-	camera_mode = index
-	for i in range(cameras.size()):
-		cameras[i].current = i == index
-
-func _create_hud() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	telemetry = Label.new()
-	telemetry.position = Vector2(24, 20)
-	telemetry.add_theme_font_size_override("font_size", 26)
-	telemetry.add_theme_color_override("font_color", Color.WHITE)
-	layer.add_child(telemetry)
-	var hint := Label.new()
-	hint.text = "W / flecha arriba: acelerar | S / abajo: frenar | A-D: girar | C: cámara"
-	hint.position = Vector2(24, 62)
-	hint.add_theme_color_override("font_color", Color.WHITE)
-	layer.add_child(hint)
-
-	_make_drive_button(layer, "ACELERAR", "accelerate", Vector2(760, 520), Vector2(190, 100))
-	_make_drive_button(layer, "FRENAR", "brake", Vector2(550, 520), Vector2(170, 100))
-	_make_drive_button(layer, "◀", "steer_left", Vector2(40, 520), Vector2(120, 100))
-	_make_drive_button(layer, "▶", "steer_right", Vector2(175, 520), Vector2(120, 100))
-	var camera_button := Button.new()
-	camera_button.text = "CÁMARA"
-	camera_button.position = Vector2(1020, 24)
-	camera_button.size = Vector2(180, 64)
-	camera_button.pressed.connect(func(): _set_camera((camera_mode + 1) % cameras.size()))
-	layer.add_child(camera_button)
-
-func _make_drive_button(layer: CanvasLayer, caption: String, action_name: String, pos: Vector2, button_size: Vector2) -> void:
-	var button := Button.new()
-	button.text = caption
-	button.position = pos
-	button.size = button_size
-	button.add_theme_font_size_override("font_size", 24)
-	button.button_down.connect(func(): Input.action_press(action_name))
-	button.button_up.connect(func(): Input.action_release(action_name))
-	layer.add_child(button)
-
-func _update_hud() -> void:
-	if is_instance_valid(telemetry):
-		telemetry.text = "ALEXOR TRUCK SIMULATOR     %03d km/h     COMBUSTIBLE %d%%" % [roundi(speed_kmh), roundi(fuel)]
 
 func _setup_input_actions() -> void:
 	_add_key_action("accelerate", KEY_W)
@@ -158,3 +59,187 @@ func _add_key_action(action_name: String, keycode: Key) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = keycode
 	InputMap.action_add_event(action_name, event)
+
+func _create_environment() -> void:
+	var world := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.7, 0.82)
+	env.ambient_light_energy = 0.8
+	world.environment = env
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42, -28, 0)
+	sun.shadow_enabled = true
+	sun.light_energy = 1.1
+	add_child(sun)
+
+func _create_road() -> void:
+	var road_body := StaticBody3D.new()
+	road_body.position = Vector3(0, -0.35, -200)
+	add_child(road_body)
+	var road_mesh := BoxMesh.new()
+	road_mesh.size = Vector3(18, 0.5, 600)
+	var road_visual := MeshInstance3D.new()
+	road_visual.mesh = road_mesh
+	var asphalt := StandardMaterial3D.new()
+	asphalt.albedo_color = Color(0.12, 0.13, 0.15)
+	road_visual.material_override = asphalt
+	road_body.add_child(road_visual)
+	var road_shape := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = road_mesh.size
+	road_shape.shape = shape
+	road_body.add_child(road_shape)
+	for side in [-1.0, 1.0]:
+		var line := MeshInstance3D.new()
+		var line_mesh := BoxMesh.new()
+		line_mesh.size = Vector3(0.18, 0.025, 600)
+		line.mesh = line_mesh
+		line.position = Vector3(side * 8.2, -0.075, -200)
+		var line_mat := StandardMaterial3D.new()
+		line_mat.albedo_color = Color(0.92, 0.86, 0.55)
+		line.material_override = line_mat
+		add_child(line)
+	for z in range(-490, 100, 12):
+		var dash := MeshInstance3D.new()
+		var dash_mesh := BoxMesh.new()
+		dash_mesh.size = Vector3(0.16, 0.03, 5.0)
+		dash.mesh = dash_mesh
+		dash.position = Vector3(0, -0.075, z)
+		var dash_mat := StandardMaterial3D.new()
+		dash_mat.albedo_color = Color(0.92, 0.92, 0.88)
+		dash.material_override = dash_mat
+		add_child(dash)
+
+func _create_truck() -> void:
+	truck = VehicleBody3D.new()
+	truck.name = "AlexorTruck"
+	truck.mass = 6500.0
+	truck.position = Vector3(0, 1.4, 0)
+	truck.linear_damp = 0.12
+	truck.angular_damp = 1.2
+	add_child(truck)
+
+	var chassis_shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.45, 1.15, 4.2)
+	chassis_shape.shape = box
+	chassis_shape.position = Vector3(0, 0.15, 0.2)
+	truck.add_child(chassis_shape)
+
+	var chassis_visual := MeshInstance3D.new()
+	var chassis_mesh := BoxMesh.new()
+	chassis_mesh.size = Vector3(2.45, 1.0, 4.2)
+	chassis_visual.mesh = chassis_mesh
+	chassis_visual.position = Vector3(0, 0.15, 0.2)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.12, 0.14, 0.17)
+	chassis_visual.material_override = dark
+	truck.add_child(chassis_visual)
+
+	var cab := MeshInstance3D.new()
+	var cab_mesh := BoxMesh.new()
+	cab_mesh.size = Vector3(2.35, 2.25, 2.45)
+	cab.mesh = cab_mesh
+	cab.position = Vector3(0, 1.65, -0.65)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.68, 0.045, 0.035)
+	red.metallic = 0.35
+	red.roughness = 0.28
+	cab.material_override = red
+	truck.add_child(cab)
+
+	var trailer := MeshInstance3D.new()
+	var trailer_mesh := BoxMesh.new()
+	trailer_mesh.size = Vector3(2.5, 3.1, 7.0)
+	trailer.mesh = trailer_mesh
+	trailer.position = Vector3(0, 2.05, 5.4)
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(0.82, 0.84, 0.86)
+	trailer.material_override = white
+	truck.add_child(trailer)
+
+	_add_wheel(Vector3(-1.18, -0.45, -1.35), true, false)
+	_add_wheel(Vector3(1.18, -0.45, -1.35), true, false)
+	_add_wheel(Vector3(-1.18, -0.45, 1.35), false, true)
+	_add_wheel(Vector3(1.18, -0.45, 1.35), false, true)
+
+func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
+	var wheel := VehicleWheel3D.new()
+	wheel.position = pos
+	wheel.use_as_steering = steering
+	wheel.use_as_traction = traction
+	wheel.wheel_radius = 0.52
+	wheel.wheel_rest_length = 0.22
+	wheel.suspension_travel = 0.18
+	wheel.suspension_stiffness = 28.0
+	wheel.damping_compression = 0.45
+	wheel.damping_relaxation = 0.55
+	wheel.wheel_friction_slip = 3.2
+	truck.add_child(wheel)
+	wheels.append(wheel)
+
+func _create_cameras() -> void:
+	var exterior := Camera3D.new()
+	exterior.position = Vector3(0, 5.2, 10.5)
+	exterior.current = true
+	truck.add_child(exterior)
+	exterior.look_at(Vector3(0, 1.2, 0))
+	cameras.append(exterior)
+	var interior := Camera3D.new()
+	interior.position = Vector3(0, 2.05, -0.95)
+	interior.rotation_degrees = Vector3(-4, 0, 0)
+	truck.add_child(interior)
+	cameras.append(interior)
+	var cinematic := Camera3D.new()
+	cinematic.position = Vector3(7, 4.2, 7)
+	truck.add_child(cinematic)
+	cinematic.look_at(Vector3(0, 1.2, 0))
+	cameras.append(cinematic)
+
+func _set_camera(index: int) -> void:
+	if cameras.is_empty():
+		return
+	camera_mode = index
+	for i in range(cameras.size()):
+		cameras[i].current = i == index
+
+func _create_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	telemetry = Label.new()
+	telemetry.position = Vector2(24, 20)
+	telemetry.add_theme_font_size_override("font_size", 25)
+	telemetry.add_theme_color_override("font_color", Color.WHITE)
+	layer.add_child(telemetry)
+	var hint := Label.new()
+	hint.text = "W/↑ acelerar   S/↓ frenar   A-D girar   C cámaras"
+	hint.position = Vector2(24, 62)
+	hint.add_theme_color_override("font_color", Color.WHITE)
+	layer.add_child(hint)
+	_make_drive_button(layer, "◀", "steer_left", Vector2(30, 520), Vector2(115, 95))
+	_make_drive_button(layer, "▶", "steer_right", Vector2(155, 520), Vector2(115, 95))
+	_make_drive_button(layer, "FRENAR", "brake", Vector2(680, 520), Vector2(150, 95))
+	_make_drive_button(layer, "ACELERAR", "accelerate", Vector2(845, 520), Vector2(180, 95))
+	var camera_button := Button.new()
+	camera_button.text = "CÁMARA"
+	camera_button.position = Vector2(1050, 22)
+	camera_button.size = Vector2(180, 60)
+	camera_button.pressed.connect(func(): _set_camera((camera_mode + 1) % cameras.size()))
+	layer.add_child(camera_button)
+
+func _make_drive_button(layer: CanvasLayer, caption: String, action_name: String, pos: Vector2, button_size: Vector2) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.position = pos
+	button.size = button_size
+	button.add_theme_font_size_override("font_size", 22)
+	button.button_down.connect(func(): Input.action_press(action_name))
+	button.button_up.connect(func(): Input.action_release(action_name))
+	layer.add_child(button)
+
+func _update_hud() -> void:
+	if is_instance_valid(telemetry):
+		telemetry.text = "ALEXOR TRUCK SIMULATOR   %03d km/h   COMBUSTIBLE %d%%" % [roundi(speed_kmh), roundi(fuel)]
