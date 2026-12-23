@@ -48,10 +48,10 @@ This document records gameplay systems observed in the official American Truck S
 |---|---|
 | Regional US-themed corridor | Prototype: Washington, Oregon and California labels |
 | Cities and service areas | Visual prototype |
-| GPS route advisor and alternate routes | Pending |
+| GPS route advisor and alternate routes | Basic GPS distance, instruction and ETA implemented; alternative routes pending |
 | Speed limits, traffic signals and fines | Pending |
-| Fuel station interaction | Pending |
-| Rest and driver fatigue | Pending |
+| Fuel station interaction | Basic refueling at service stops implemented |
+| Rest and driver fatigue | Basic distance-based fatigue and rest reset implemented |
 | Toll roads and weigh stations | Pending |
 | Weather and road surface changes | Pending |
 | Expanded road network and map streaming | Pending |
