@@ -1,0 +1,10 @@
+.godot/
+.export/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+*.apk
+*.aab
+*.keystore
+*.jks
