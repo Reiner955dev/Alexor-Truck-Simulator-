@@ -8,7 +8,7 @@ Proyecto de simulador de camiones para Android, desarrollado con Godot 4.x.
 - Cámaras interior, exterior y cinematográfica.
 - Controles táctiles y teclado para pruebas.
 - HUD con velocidad y combustible básico.
-- Base modular para mapa de Estados Unidos, tráfico, garaje, economía y guardado.
+- Base modular para mapa de Estados Unidos, tráfico, garaje, economía, misiones, clima y guardado.
 
 ## Requisitos
 - Godot 4.3 o posterior (rama 4.x).
@@ -27,3 +27,14 @@ Fase 0: estructura inicial del proyecto. Los modelos, sonidos y escenarios final
 - assets/: modelos, texturas y audio.
 - docs/: arquitectura y hoja de ruta.
 - .github/workflows/: automatización de validación y exportación.
+
+## Sistemas incluidos en el repositorio
+- Estado de partida y combustible.
+- Guardado local JSON.
+- Cálculo de economía y recompensas.
+- Catálogo inicial de camiones.
+- Spawner de tráfico ambiental.
+- Misiones de entrega y controlador base de clima.
+- Workflow de GitHub Actions para validación headless.
+
+Consulta `docs/ANDROID_BUILD.md` para la ruta de exportación. La APK aún no está compilada ni probada.
