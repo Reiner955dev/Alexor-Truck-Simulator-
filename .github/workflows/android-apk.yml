@@ -59,6 +59,8 @@ jobs:
 
       - name: Import project, compile scripts and validate startup
         shell: bash
+        env:
+          ALEXOR_HEADLESS_TEST: "1"
         run: |
           set -o pipefail
           godot --headless --editor --path . --quit
