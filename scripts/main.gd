@@ -474,7 +474,7 @@ func _update_freight_progress() -> void:
 			GameData.earn(reward)
 			var active_profile := ProfileManager.get_active_profile()
 			var progressed := career_system.award_delivery(active_profile, float(offer.get("distance_km", 0.0)))
-			ProfileManager.update_active_profile({"experience": progressed.get("experience", 0), "level": progressed.get("level", 1), "skill_points": progressed.get("skill_points", 0)})
+			ProfileManager.update_active_profile({"money": GameData.money, "experience": progressed.get("experience", 0), "level": progressed.get("level", 1), "skill_points": progressed.get("skill_points", 0)})
 			_update_profile_banner()
 			cargo_visuals.clear_cargo()
 			freight.finish()
