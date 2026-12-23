@@ -21,6 +21,7 @@ var freight_label: Label
 var freight_status: Label
 var pickup_marker: MeshInstance3D
 var delivery_marker: MeshInstance3D
+var world_map: Node
 
 func _ready() -> void:
 	_setup_input_actions()
@@ -98,42 +99,9 @@ func _create_environment() -> void:
 	add_child(sun)
 
 func _create_road() -> void:
-	var road_body := StaticBody3D.new()
-	road_body.position = Vector3(0, -0.35, -200)
-	add_child(road_body)
-	var road_mesh := BoxMesh.new()
-	road_mesh.size = Vector3(18, 0.5, 600)
-	var road_visual := MeshInstance3D.new()
-	road_visual.mesh = road_mesh
-	var asphalt := StandardMaterial3D.new()
-	asphalt.albedo_color = Color(0.12, 0.13, 0.15)
-	road_visual.material_override = asphalt
-	road_body.add_child(road_visual)
-	var road_shape := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = road_mesh.size
-	road_shape.shape = shape
-	road_body.add_child(road_shape)
-	for side in [-1.0, 1.0]:
-		var line := MeshInstance3D.new()
-		var line_mesh := BoxMesh.new()
-		line_mesh.size = Vector3(0.18, 0.025, 600)
-		line.mesh = line_mesh
-		line.position = Vector3(side * 8.2, -0.075, -200)
-		var line_mat := StandardMaterial3D.new()
-		line_mat.albedo_color = Color(0.92, 0.86, 0.55)
-		line.material_override = line_mat
-		add_child(line)
-	for z in range(-490, 100, 12):
-		var dash := MeshInstance3D.new()
-		var dash_mesh := BoxMesh.new()
-		dash_mesh.size = Vector3(0.16, 0.03, 5.0)
-		dash.mesh = dash_mesh
-		dash.position = Vector3(0, -0.075, z)
-		var dash_mat := StandardMaterial3D.new()
-		dash_mat.albedo_color = Color(0.92, 0.92, 0.88)
-		dash.material_override = dash_mat
-		add_child(dash)
+	world_map = preload("res://scripts/systems/us_world_generator.gd").new()
+	world_map.name = "UnitedStatesWorld"
+	add_child(world_map)
 
 func _create_freight_markers() -> void:
 	pickup_marker = _make_route_marker(Color(0.2, 0.9, 0.45))
