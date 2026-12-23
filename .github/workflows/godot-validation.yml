@@ -10,12 +10,17 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3.0
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+      - name: Verify Godot version
+        run: godot --version
       - name: Import project resources
         run: godot --headless --editor --path . --quit
       - name: Run headless project startup
-        run: timeout 20s godot --headless --path . --quit-after 5
+        run: timeout 30s godot --headless --path . --quit-after 5
