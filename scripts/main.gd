@@ -167,10 +167,10 @@ func _create_truck() -> void:
 	trailer.material_override = white
 	truck.add_child(trailer)
 
-	_add_wheel(Vector3(-1.18, -0.45, -1.35), true, false)
-	_add_wheel(Vector3(1.18, -0.45, -1.35), true, false)
-	_add_wheel(Vector3(-1.18, -0.45, 1.35), false, true)
-	_add_wheel(Vector3(1.18, -0.45, 1.35), false, true)
+	_add_wheel(Vector3(-1.18, -0.76, -1.35), true, false)
+	_add_wheel(Vector3(1.18, -0.76, -1.35), true, false)
+	_add_wheel(Vector3(-1.18, -0.76, 1.35), false, true)
+	_add_wheel(Vector3(1.18, -0.76, 1.35), false, true)
 
 func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 	var wheel := VehicleWheel3D.new()
