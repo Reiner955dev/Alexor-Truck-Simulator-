@@ -85,7 +85,7 @@ func request_economy_action(local_profile_id: String, action: String, payload: D
 	if not is_authenticated() or cloud_id.is_empty():
 		cloud_operation_completed.emit("economy", false, {"error": "cloud_profile_not_ready"})
 		return
-	if not ["buy_truck", "hire_driver", "buy_garage", "refuel"].has(action):
+	if not ["buy_truck", "hire_driver", "buy_garage", "refuel", "start_delivery", "complete_delivery"].has(action):
 		cloud_operation_completed.emit("economy", false, {"error": "unsupported_action"})
 		return
 	_send(FUNCTION_ECONOMY, HTTPClient.METHOD_POST, {
