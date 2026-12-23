@@ -19,3 +19,10 @@ window/stretch/mode="canvas_items"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.38, 0.62, 0.82, 1)
+
+[autoload]
+GameData="*res://scripts/systems/game_state.gd"
+SaveManager="*res://scripts/systems/save_system.gd"
+
+[display]
+window/handheld/orientation=1
