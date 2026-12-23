@@ -76,10 +76,11 @@ Deno.serve(async (req: Request) => {
   if (limitError) return respond(503, { error: "rate_limit_unavailable" });
   if (allowed !== true) return respond(429, { error: "rate_limit_exceeded" });
 
-  const length = Number(req.headers.get("content-length") ?? "0");
-  if (length > 40000) return respond(413, { error: "payload_too_large" });
+  let rawBody: string;
+  try { rawBody = await req.text(); } catch { return respond(400, { error: "invalid_body" }); }
+  if (new TextEncoder().encode(rawBody).length > 40000) return respond(413, { error: "payload_too_large" });
   let body: unknown;
-  try { body = await req.json(); } catch { return respond(400, { error: "invalid_json" }); }
+  try { body = JSON.parse(rawBody); } catch { return respond(400, { error: "invalid_json" }); }
   if (!object(body)) return respond(400, { error: "invalid_payload" });
 
   if (body.action === "create_profile") {
