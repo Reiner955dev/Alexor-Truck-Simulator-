@@ -32,6 +32,9 @@ var gps_label: Label
 var service_button: Button
 var driver_fatigue := 0.0
 var _autosave_elapsed := 0.0
+var cloud_mission_id := ""
+var cloud_delivery_submitted := false
+var pending_cloud_economy_action := ""
 
 func _ready() -> void:
 	CloudBackend.auth_completed.connect(_on_cloud_auth_completed)
@@ -467,7 +470,13 @@ func _on_next_freight() -> void:
 func _on_accept_freight() -> void:
 	if not freight.accept_offer():
 		return
-	freight_status.text = "CONTRATO ACEPTADO: conduce al patio de recogida."
+	if CloudBackend.is_authenticated():
+		var offer_keys := ["lumber_seattle_portland", "container_tacoma_olympia", "materials_everett_vancouver"]
+		pending_cloud_economy_action = "start_delivery"
+		CloudBackend.request_economy_action(str(ProfileManager.get_active_profile().get("id", "")), "start_delivery", {"offer_key": offer_keys[freight.offer_index]}, _make_request_uuid())
+		freight_status.text = "VALIDANDO CONTRATO CON EL SERVIDOR..."
+	else:
+		freight_status.text = "CONTRATO LOCAL: inicia sesión para usar recompensas verificadas en la nube."
 	_refresh_freight_ui()
 
 func _refresh_freight_ui() -> void:
@@ -502,17 +511,25 @@ func _update_freight_progress() -> void:
 	else:
 		var destination := Vector2(0.0, float(offer.get("delivery_z", -420.0)))
 		if truck_xz.distance_to(destination) < 16.0 and speed_kmh < 8.0:
-			var reward := freight.calculate_reward(0.0)
-			GameData.earn(reward)
-			var active_profile := ProfileManager.get_active_profile()
-			var progressed := career_system.award_delivery(active_profile, float(offer.get("distance_km", 0.0)))
-			ProfileManager.update_active_profile({"money": GameData.money, "experience": progressed.get("experience", 0), "level": progressed.get("level", 1), "skill_points": progressed.get("skill_points", 0)})
-			_update_profile_banner()
-			cargo_visuals.clear_cargo()
-			freight.finish()
-			freight_status.text = "ENTREGA COMPLETADA: recibiste $%d." % reward
-			pickup_marker.visible = true
-			delivery_marker.visible = false
+			if CloudBackend.is_authenticated():
+				if cloud_mission_id.is_empty() or cloud_delivery_submitted:
+					return
+				cloud_delivery_submitted = true
+				pending_cloud_economy_action = "complete_delivery"
+				CloudBackend.request_economy_action(str(ProfileManager.get_active_profile().get("id", "")), "complete_delivery", {"mission_id": cloud_mission_id}, _make_request_uuid())
+				freight_status.text = "ENTREGA ENVIADA PARA VALIDACIÓN DEL SERVIDOR..."
+			else:
+				var reward := freight.calculate_reward(0.0)
+				GameData.earn(reward)
+				var active_profile := ProfileManager.get_active_profile()
+				var progressed := career_system.award_delivery(active_profile, float(offer.get("distance_km", 0.0)))
+				ProfileManager.update_active_profile({"money": GameData.money, "experience": progressed.get("experience", 0), "level": progressed.get("level", 1), "skill_points": progressed.get("skill_points", 0)})
+				_update_profile_banner()
+				cargo_visuals.clear_cargo()
+				freight.finish()
+				freight_status.text = "ENTREGA LOCAL COMPLETADA: recibiste $%d." % reward
+				pickup_marker.visible = true
+				delivery_marker.visible = false
 
 func _update_hud() -> void:
 	if is_instance_valid(telemetry):
@@ -627,6 +644,14 @@ func _on_cloud_operation_completed(kind: String, success: bool, data: Dictionary
 		return
 	if not success:
 		freight_status.text = "NUBE (%s): %s" % [kind, str(data.get("error", data.get("message", "falló")))]
+		if kind == "economy":
+			if pending_cloud_economy_action == "start_delivery":
+				freight.finish()
+				cloud_mission_id = ""
+				cloud_delivery_submitted = false
+			elif pending_cloud_economy_action == "complete_delivery":
+				cloud_delivery_submitted = false
+			pending_cloud_economy_action = ""
 		return
 	if kind == "create_cloud_profile":
 		freight_status.text = "PERFIL SINCRONIZADO CON ALEXOR CLOUD."
@@ -647,16 +672,33 @@ func _on_cloud_operation_completed(kind: String, success: bool, data: Dictionary
 	elif kind == "save":
 		freight_status.text = "PARTIDA RESPALDADA EN ALEXOR CLOUD."
 	elif kind == "economy":
+		var action := str(data.get("action", pending_cloud_economy_action))
 		var changes := {"money": int(data.get("balance", GameData.money))}
 		if data.has("company"):
 			changes["company"] = data["company"]
-		ProfileManager.update_active_profile(changes)
-		GameData.money = int(data.get("balance", GameData.money))
-		if data.get("action", "") == "refuel":
+		if action == "complete_delivery":
+			changes["xp"] = int(data.get("xp", 0))
+			changes["level"] = int(data.get("level", 1))
+			cloud_mission_id = ""
+			cloud_delivery_submitted = false
+			cargo_visuals.clear_cargo()
+			freight.finish()
+			pickup_marker.visible = true
+			delivery_marker.visible = false
+			freight_status.text = "ENTREGA VALIDADA: +$%d Y EXPERIENCIA." % int(data.get("reward", 0))
+		elif action == "start_delivery":
+			cloud_mission_id = str(data.get("mission_id", ""))
+			cloud_delivery_submitted = false
+			freight_status.text = "CONTRATO AUTORIZADO POR ALEXOR CLOUD."
+		else:
+			freight_status.text = "OPERACIÓN VALIDADA POR EL SERVIDOR."
+		if action == "refuel":
 			fuel = minf(100.0, fuel + float(data.get("liters", 0.0)))
 			GameData.fuel = fuel
+		ProfileManager.update_active_profile(changes)
+		GameData.money = int(data.get("balance", GameData.money))
 		_update_profile_banner()
-		freight_status.text = "OPERACIÓN VALIDADA POR EL SERVIDOR."
+		pending_cloud_economy_action = ""
 
 func _make_request_uuid() -> String:
 	var hex := Crypto.new().generate_random_bytes(16).hex_encode()
