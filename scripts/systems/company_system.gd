@@ -54,8 +54,7 @@ func buy_garage(profile: Dictionary, city: String) -> Dictionary:
 
 func buy_truck(profile: Dictionary, truck_id: String) -> Dictionary:
 	var result := profile.duplicate(true)
-	var catalog := preload("res://scripts/systems/garage_catalog.gd")
-	var truck_data: Dictionary = catalog.get_truck(truck_id)
+	var truck_data: Dictionary = GarageCatalog.get_truck(truck_id)
 	var price := int(truck_data.get("price", 0))
 	if price <= 0:
 		return {"ok": false, "message": "Ese camión ya es el vehículo inicial."}
