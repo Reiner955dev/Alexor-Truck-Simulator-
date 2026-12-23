@@ -96,13 +96,13 @@ func _build_roadside_batched() -> void:
 		for side in [-1.0, 1.0]:
 			if rng.randf() < 0.76:
 				var height := rng.randf_range(2.0, 3.4)
-				var x := side * rng.randf_range(15.0, 29.0)
+				var x: float = float(side) * rng.randf_range(15.0, 29.0)
 				var tree_z := float(z) + rng.randf_range(-7.0, 7.0)
 				var trunk_scale := Vector3(1.0, height, 1.0)
 				trunks.append(Transform3D(Basis.IDENTITY.scaled(trunk_scale), Vector3(x, height * 0.5 - 0.1, tree_z)))
 				var radius := rng.randf_range(1.5, 2.5)
 				var crown_scale := Vector3(radius, radius, radius)
-				crowns.append(Transform3(Basis.IDENTITY.scaled(crown_scale), Vector3(x, height * 1.15, tree_z)))
+				crowns.append(Transform3D(Basis.IDENTITY.scaled(crown_scale), Vector3(x, height * 1.15, tree_z)))
 	_add_multimesh(trunk_mesh, _make_material(Color(0.25, 0.16, 0.09)), trunks, "TreeTrunksBatch")
 	_add_multimesh(crown_mesh, _make_material(Color(0.16, 0.34, 0.17)), crowns, "TreeCanopiesBatch")
 
