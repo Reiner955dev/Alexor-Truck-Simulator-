@@ -16,7 +16,7 @@
 - [x] Carretera procedural de prueba y señalización básica.
 - [x] Vegetación y tráfico provisional.
 - [x] Tres zonas regionales provisionales: Washington, Oregon y California.\n- [x] Áreas urbanas visuales de Seattle, Portland y Sacramento.\n- [x] Señalización regional, áreas de servicio visuales y vegetación de carretera.\n- [ ] Cruces, rampas de salida y carreteras secundarias transitables.
-- [x] Áreas de servicio y descanso representadas visualmente (sin interacción todavía).\n- [ ] Repostaje interactivo, peajes y básculas funcionales.
+- [x] Áreas de servicio y descanso representadas visualmente (sin interacción todavía).\n- [x] Repostaje y descanso básicos en áreas de servicio.\n- [ ] Peajes, básculas y controles de peso funcionales.
 - [ ] Carga y descarga de regiones por sectores para rendimiento móvil; la versión actual mantiene el mapa cargado.
 
 ## Fase 4 — Fletes y mercancías
@@ -29,9 +29,9 @@
 - [x] Perfil de empresa con contratación básica de conductores y compra de garajes/camiones.\n- [x] Experiencia, niveles y puntos de habilidad por entregas.\n- [ ] Asignación de conductores a camiones y simulación de ingresos automáticos.
 
 ## Fase 5 — Simulación de carretera
-- [ ] GPS y navegación con rutas alternativas.
+- [x] GPS básico con distancia, indicación y tiempo estimado para contratos activos.\n- [ ] Navegación con rutas alternativas, cruces y red secundaria.
 - [ ] Normas de tráfico, semáforos, límites, multas y peajes.
-- [ ] Descanso y fatiga opcional del conductor.
+- [x] Fatiga básica por distancia y reinicio al descansar.\n- [ ] Ciclo de descanso, reloj de simulación y sanciones configurables.
 - [ ] Clima dinámico, lluvia, niebla y superficies variables.
 - [ ] IA de tráfico con adelantamientos y comportamiento por carril.
 
