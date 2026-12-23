@@ -8,6 +8,7 @@ const FreightMarketScript = preload("res://scripts/systems/freight_market.gd")
 const CargoVisualsScript = preload("res://scripts/systems/cargo_visuals.gd")
 
 var truck: VehicleBody3D
+var trailer_body: RigidBody3D
 var wheels: Array[VehicleWheel3D] = []
 var cameras: Array[Camera3D] = []
 var camera_mode := 0
@@ -195,21 +196,56 @@ func _create_truck() -> void:
 	cab.material_override = red
 	truck.add_child(cab)
 
-	var trailer := MeshInstance3D.new()
-	var trailer_mesh := BoxMesh.new()
-	trailer_mesh.size = Vector3(2.5, 3.1, 7.0)
-	trailer.mesh = trailer_mesh
-	trailer.position = Vector3(0, 0.1, 5.4)
+	trailer_body = RigidBody3D.new()
+	trailer_body.name = "CargoTrailer"
+	trailer_body.mass = 8500.0
+	trailer_body.position = Vector3(0, 1.5, 5.4)
+	trailer_body.can_sleep = false
+	add_child(trailer_body)
+	var trailer_collision := CollisionShape3D.new()
+	var trailer_shape := BoxShape3D.new()
+	trailer_shape.size = Vector3(2.3, 0.6, 6.8)
+	trailer_collision.shape = trailer_shape
+	trailer_collision.position = Vector3(0, -0.3, 0)
+	trailer_body.add_child(trailer_collision)
+	var deck := MeshInstance3D.new()
+	var deck_mesh := BoxMesh.new()
+	deck_mesh.size = Vector3(2.5, 0.25, 7.0)
+	deck.mesh = deck_mesh
+	deck.position = Vector3(0, -0.45, 0)
 	var white := StandardMaterial3D.new()
 	white.albedo_color = Color(0.82, 0.84, 0.86)
-	trailer.material_override = white
-	truck.add_child(trailer)
+	white.metallic = 0.22
+	deck.material_override = white
+	trailer_body.add_child(deck)
+	for side in [-1.0, 1.0]:
+		var rail := MeshInstance3D.new()
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(0.12, 0.9, 7.0)
+		rail.mesh = rail_mesh
+		rail.position = Vector3(side * 1.2, 0.1, 0)
+		rail.material_override = white
+		trailer_body.add_child(rail)
+	var headboard := MeshInstance3D.new()
+	var headboard_mesh := BoxMesh.new()
+	headboard_mesh.size = Vector3(2.5, 1.1, 0.14)
+	headboard.mesh = headboard_mesh
+	headboard.position = Vector3(0, 0.15, -3.42)
+	headboard.material_override = white
+	trailer_body.add_child(headboard)
 	cargo_visuals = CargoVisualsScript.new()
-	trailer.add_child(cargo_visuals)
-	_add_trailer_wheel(trailer, -1.18, 2.1)
-	_add_trailer_wheel(trailer, 1.18, 2.1)
-	_add_trailer_wheel(trailer, -1.18, 2.85)
-	_add_trailer_wheel(trailer, 1.18, 2.85)
+	trailer_body.add_child(cargo_visuals)
+	_add_trailer_wheel(trailer_body, -1.18, 2.1)
+	_add_trailer_wheel(trailer_body, 1.18, 2.1)
+	_add_trailer_wheel(trailer_body, -1.18, 2.85)
+	_add_trailer_wheel(trailer_body, 1.18, 2.85)
+	var hitch := HingeJoint3D.new()
+	hitch.name = "TrailerHitch"
+	hitch.position = Vector3(0, 1.45, 2.8)
+	hitch.exclude_nodes_from_collision = true
+	add_child(hitch)
+	hitch.node_a = hitch.get_path_to(truck)
+	hitch.node_b = hitch.get_path_to(trailer_body)
 	_add_front_lights()
 	_add_mirrors()
 
