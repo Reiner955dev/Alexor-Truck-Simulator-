@@ -32,4 +32,4 @@ Simulador de transporte por carretera para Android, desarrollado con Godot 4.x. 
 Importa este repositorio desde Godot Project Manager seleccionando el archivo project.godot.
 
 ## Estado honesto
-Este repositorio contiene un prototipo en desarrollo. Los contratos y la carretera son una demostración limitada, no un mapa completo de Estados Unidos. El remolque actual es visual y está unido al camión; todavía no tiene articulación física real. No hay APK compilada ni pruebas en dispositivo Android confirmadas. Consulta docs/ROADMAP.md, docs/FREIGHT_AND_CARGO.md y docs/ANDROID_BUILD.md.
+Este repositorio contiene un prototipo en desarrollo. Los contratos y la carretera son una demostración limitada, no un mapa completo de Estados Unidos. El remolque ya tiene un cuerpo rígido separado y una bisagra experimental para girar detrás del camión. La articulación, estabilidad y ruedas todavía necesitan pruebas en Godot; no se considera validada. No hay APK compilada ni pruebas en dispositivo Android confirmadas. Consulta docs/ROADMAP.md, docs/FREIGHT_AND_CARGO.md y docs/ANDROID_BUILD.md.
