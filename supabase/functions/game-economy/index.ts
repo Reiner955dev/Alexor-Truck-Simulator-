@@ -70,6 +70,11 @@ Deno.serve(async (req: Request) => {
   });
   if (error) return respond(503, { error: "transaction_service_unavailable" });
   if (!isObject(data)) return respond(500, { error: "invalid_transaction_response" });
+  if (data.ok === true && action === "refuel") {
+    const { data: profile } = await admin.from("player_profiles").select("fuel_level")
+      .eq("id", profileId).eq("user_id", session.user.id).maybeSingle();
+    if (profile) data.fuel_level = profile.fuel_level;
+  }
   const status = data.ok === true ? 200 :
     data.error === "profile_not_found" || data.error === "mission_not_found" ? 404 :
     data.error === "insufficient_funds" || data.error === "mission_already_active" ? 409 :
