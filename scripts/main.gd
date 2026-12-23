@@ -206,6 +206,10 @@ func _create_truck() -> void:
 	truck.add_child(trailer)
 	cargo_visuals = CargoVisualsScript.new()
 	trailer.add_child(cargo_visuals)
+	_add_trailer_wheel(trailer, -1.18, 2.1)
+	_add_trailer_wheel(trailer, 1.18, 2.1)
+	_add_trailer_wheel(trailer, -1.18, 2.85)
+	_add_trailer_wheel(trailer, 1.18, 2.85)
 	_add_front_lights()
 	_add_mirrors()
 
@@ -215,6 +219,34 @@ func _create_truck() -> void:
 	_add_wheel(Vector3(1.18, -0.76, 0.85), false, true)
 	_add_wheel(Vector3(-1.18, -0.76, 1.95), false, true)
 	_add_wheel(Vector3(1.18, -0.76, 1.95), false, true)
+
+func _add_trailer_wheel(parent: Node3D, side: float, z_offset: float) -> void:
+	var tire := MeshInstance3D.new()
+	var tire_mesh := CylinderMesh.new()
+	tire_mesh.top_radius = 0.48
+	tire_mesh.bottom_radius = 0.48
+	tire_mesh.height = 0.3
+	tire.mesh = tire_mesh
+	tire.rotation_degrees.z = 90.0
+	tire.position = Vector3(side, -1.28, z_offset)
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color(0.025, 0.03, 0.035)
+	rubber.roughness = 0.96
+	tire.material_override = rubber
+	parent.add_child(tire)
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.2
+	hub_mesh.bottom_radius = 0.2
+	hub_mesh.height = 0.32
+	hub.mesh = hub_mesh
+	hub.rotation_degrees.z = 90.0
+	hub.position = tire.position
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.62, 0.65, 0.68)
+	metal.metallic = 0.8
+	hub.material_override = metal
+	parent.add_child(hub)
 
 func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 	var wheel := VehicleWheel3D.new()
@@ -407,7 +439,7 @@ func _update_freight_progress() -> void:
 	var truck_xz := Vector2(truck.global_position.x, truck.global_position.z)
 	if not freight.cargo_loaded:
 		var pickup := Vector2(0.0, float(offer.get("pickup_z", -65.0)))
-		if truck_xz.distance_to(pickup) < 13.0:
+		if truck_xz.distance_to(pickup) < 13.0 and speed_kmh < 5.0:
 			if freight.mark_loaded():
 				cargo_visuals.load_cargo(offer)
 				freight_status.text = "CARGA RECOGIDA: continúa hasta el destino."
