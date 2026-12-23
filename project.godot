@@ -25,6 +25,7 @@ environment/defaults/default_clear_color=Color(0.38, 0.62, 0.82, 1)
 GameData="*res://scripts/systems/game_state.gd"
 SaveManager="*res://scripts/systems/save_system.gd"
 ProfileManager="*res://scripts/systems/profile_manager.gd"
+CloudBackend="*res://scripts/systems/cloud_backend.gd"
 
 
 

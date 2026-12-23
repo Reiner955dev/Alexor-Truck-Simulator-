@@ -20,5 +20,16 @@ jobs:
         run: godot --version
       - name: Import project resources
         run: godot --headless --editor --path . --quit
+      - name: Fail on GDScript parse errors
+        run: godot --headless --path . --script res://tests/validate_scripts.gd
       - name: Run headless project startup
-        run: timeout 30s godot --headless --path . --quit-after 5
+        shell: bash
+        env:
+          ALEXOR_HEADLESS_TEST: "1"
+        run: |
+          set -o pipefail
+          timeout 30s godot --headless --path . --quit-after 5 2>&1 | tee godot-startup.log
+          if grep -E "SCRIPT ERROR:|ERROR:" godot-startup.log; then
+            echo "Godot emitted runtime errors."
+            exit 1
+          fi

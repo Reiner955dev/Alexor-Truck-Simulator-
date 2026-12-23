@@ -31,15 +31,28 @@ func _make_material(tint: Color, roughness: float = 0.9) -> StandardMaterial3D:
 	material.roughness = roughness
 	return material
 
-func _add_multimesh(mesh: Mesh, material: Material, transforms: Array[Transform3D], node_name: String) -> void:
+func _add_multimesh(mesh: Mesh, material: Material, transforms: Array, node_name: String) -> void:
 	if transforms.is_empty():
+		return
+	# The headless CI renderer has no GPU-backed MultiMesh path. Use equivalent
+	# MeshInstance3D nodes for validation; Android keeps the optimized MultiMesh path.
+	if OS.get_environment("ALEXOR_HEADLESS_TEST") == "1" or OS.get_cmdline_args().has("--headless") or DisplayServer.get_name() == "headless":
+		for index in range(transforms.size()):
+			var fallback_instance := MeshInstance3D.new()
+			fallback_instance.name = "%s_%d" % [node_name, index]
+			fallback_instance.mesh = mesh
+			var fallback_transform: Transform3D = transforms[index]
+			fallback_instance.transform = fallback_transform
+			fallback_instance.material_override = material
+			add_child(fallback_instance)
 		return
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = mesh
 	batch.instance_count = transforms.size()
 	for index in range(transforms.size()):
-		batch.set_instance_transform(index, transforms[index])
+		var instance_transform: Transform3D = transforms[index]
+		batch.set_instance_transform(index, instance_transform)
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.multimesh = batch
@@ -96,13 +109,13 @@ func _build_roadside_batched() -> void:
 		for side in [-1.0, 1.0]:
 			if rng.randf() < 0.76:
 				var height := rng.randf_range(2.0, 3.4)
-				var x := side * rng.randf_range(15.0, 29.0)
+				var x: float = float(side) * rng.randf_range(15.0, 29.0)
 				var tree_z := float(z) + rng.randf_range(-7.0, 7.0)
 				var trunk_scale := Vector3(1.0, height, 1.0)
 				trunks.append(Transform3D(Basis.IDENTITY.scaled(trunk_scale), Vector3(x, height * 0.5 - 0.1, tree_z)))
 				var radius := rng.randf_range(1.5, 2.5)
 				var crown_scale := Vector3(radius, radius, radius)
-				crowns.append(Transform3(Basis.IDENTITY.scaled(crown_scale), Vector3(x, height * 1.15, tree_z)))
+				crowns.append(Transform3D(Basis.IDENTITY.scaled(crown_scale), Vector3(x, height * 1.15, tree_z)))
 	_add_multimesh(trunk_mesh, _make_material(Color(0.25, 0.16, 0.09)), trunks, "TreeTrunksBatch")
 	_add_multimesh(crown_mesh, _make_material(Color(0.16, 0.34, 0.17)), crowns, "TreeCanopiesBatch")
 
