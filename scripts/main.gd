@@ -997,7 +997,6 @@ func _save_progress() -> void:
 		CloudBackend.save_cloud_game(active, {
 			"truck_state": {"truck_id": GameData.selected_truck, "camera_mode": camera_mode},
 			"route_state": {"route_id": "starter_route", "checkpoint": 0},
-			"playtime_seconds": 0,
 			"ui_preferences": {"language": "es"}
 		})
 
