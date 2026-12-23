@@ -11,6 +11,9 @@ var telemetry: Label
 func _ready() -> void:
 	_setup_input_actions()
 	_create_test_world()
+	var traffic := TrafficSpawner.new()
+	traffic.name = "Traffic"
+	add_child(traffic)
 	truck = _create_truck()
 	_create_cameras()
 	_create_hud()
