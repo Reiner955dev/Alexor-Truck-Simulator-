@@ -11,6 +11,8 @@
 - Purchases, hiring, garage acquisition, refueling and delivery rewards are processed in server-side SQL transactions.
 - Fuel is updated from the server transaction ledger, not accepted as a client-supplied wallet/profile value.
 - Delivery contracts are created server-side; rewards and XP are calculated server-side, with a 90-second minimum duration and six-hour expiry.
+- New cloud accounts are limited to three profiles; the initial cloud truck is fixed to the starter model, and saved premium truck IDs are checked against server ownership.
+- Android export includes the Internet permission required for HTTPS cloud calls.
 - Cloud save payloads have strict allowlists and size limits. Wallet, XP, level and purchases are excluded from client-submitted save data.
 
 ## Godot client branch
