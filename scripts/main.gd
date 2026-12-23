@@ -17,6 +17,8 @@ func _ready() -> void:
 	_setup_input_actions()
 	_create_environment()
 	_create_road()
+	var roadside := preload("res://scripts/systems/roadside_generator.gd").new()
+	add_child(roadside)
 	_create_truck()
 	_create_cameras()
 	_create_hud()
