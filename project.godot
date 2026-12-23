@@ -24,5 +24,10 @@ environment/defaults/default_clear_color=Color(0.38, 0.62, 0.82, 1)
 [autoload]
 GameData="*res://scripts/systems/game_state.gd"
 SaveManager="*res://scripts/systems/save_system.gd"
+ProfileManager="*res://scripts/systems/profile_manager.gd"
 
 
+
+[physics]
+3d/default_gravity=9.8
+3d/physics_engine="GodotPhysics3D"
