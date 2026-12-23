@@ -1,11 +1,27 @@
 # Compilación Android
 
-La APK todavía no se ha generado ni validado. Para exportar desde Godot 4.x:
+## Compilación automatizada
 
-1. Instalar las plantillas de exportación de la misma versión de Godot usada para abrir el proyecto.
-2. Configurar Android SDK, Platform Tools, Build Tools y JDK compatibles con esa versión de Godot.
-3. En Godot, abrir **Proyecto → Exportar**, añadir el preset Android y configurar el identificador de paquete.
-4. Probar primero una APK debug ARM64 en un dispositivo Android físico.
-5. Revisar controles táctiles, escalado, memoria, temperatura y estabilidad antes de publicar.
+El repositorio incluye el preset **Android** y el flujo de GitHub Actions `.github/workflows/android-apk.yml`. Cada push a `main` y cada ejecución manual intenta:
 
-No guardar claves de firma ni contraseñas en el repositorio. Para una versión de distribución, configurar la firma fuera del control de versiones y proteger los secretos en el entorno de publicación.
+1. Instalar Java 17, Android SDK y los paquetes compatibles con Godot 4.3.
+2. Instalar Godot 4.3 y sus plantillas de exportación coincidentes.
+3. Importar y arrancar el proyecto en modo headless.
+4. Exportar una APK de depuración para ARM64.
+5. Publicar la APK como artefacto de GitHub Actions durante 14 días.
+
+La APK se descarga desde la ejecución del flujo, en **Actions → Android APK build → Artifacts**. Una ejecución correcta debe terminar con estado `success` y contener el artefacto `Alexor-Truck-Simulator-Android-APK`.
+
+## Firma y publicación
+
+La compilación automatizada produce una APK de depuración para pruebas. No es una versión firmada para distribución pública. Para publicar, debe configurarse una clave de firma de lanzamiento de forma segura fuera del repositorio y almacenarse como secretos protegidos; nunca subir contraseñas o archivos de claves al control de versiones.
+
+## Pruebas pendientes después de compilar
+
+- Instalar la APK en un dispositivo Android físico.
+- Comprobar inicio, creación/selección de perfiles, guardado y carga.
+- Revisar controles táctiles, escala de interfaz y cámaras.
+- Medir FPS, memoria, temperatura y estabilidad durante sesiones prolongadas.
+- Corregir cualquier problema observado y repetir la compilación.
+
+La validación headless no sustituye las pruebas reales en un teléfono. La calidad y el rendimiento dependen del dispositivo y de las escenas cargadas.
