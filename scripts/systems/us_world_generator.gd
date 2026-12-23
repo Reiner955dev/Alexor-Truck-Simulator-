@@ -36,7 +36,7 @@ func _add_multimesh(mesh: Mesh, material: Material, transforms: Array, node_name
 		return
 	# The headless CI renderer has no GPU-backed MultiMesh path. Use equivalent
 	# MeshInstance3D nodes for validation; Android keeps the optimized MultiMesh path.
-	if DisplayServer.get_name() == "headless":
+	if OS.get_cmdline_args().has("--headless") or DisplayServer.get_name() == "headless":
 		for index in range(transforms.size()):
 			var fallback_instance := MeshInstance3D.new()
 			fallback_instance.name = "%s_%d" % [node_name, index]
