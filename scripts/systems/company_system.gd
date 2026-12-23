@@ -72,8 +72,8 @@ func buy_truck(profile: Dictionary, truck_id: String) -> Dictionary:
 func get_summary(profile: Dictionary) -> Dictionary:
 	var company := ensure_company(profile)
 	return {
-		"garages": (company.get("garages", []) as Array).size(),
-		"trucks": (company.get("owned_trucks", []) as Array).size(),
-		"drivers": (company.get("drivers", []) as Array).size(),
+		"garages": company.get("garages", []).size(),
+		"trucks": company.get("owned_trucks", []).size(),
+		"drivers": company.get("drivers", []).size(),
 		"company_level": int(company.get("company_level", 1))
 	}
