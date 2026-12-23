@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   export-android:
@@ -81,3 +81,20 @@ jobs:
           path: build/AlexorTruckSimulator-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish APK to GitHub Releases
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: Alexor Truck Simulator Android build #${{ github.run_number }}
+          body: |
+            Automated Android debug build from commit ${{ github.sha }}.
+
+            - Android minimum: API 23 (Android 6.0)
+            - Target: API 34
+            - Architectures: ARMv7 and ARM64
+            - Build type: debug APK (not Play Store release-signed)
+          prerelease: true
+          generate_release_notes: true
+          files: build/AlexorTruckSimulator-debug.apk
