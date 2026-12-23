@@ -9,6 +9,7 @@
 - Service-role credentials exist only in Edge Function environment variables, never in the Android client.
 - Transaction ledger uses unique request IDs and profile-scoped transaction locks to prevent duplicate spending/rewards.
 - Purchases, hiring, garage acquisition, refueling and delivery rewards are processed in server-side SQL transactions.
+- Fuel is updated from the server transaction ledger, not accepted as a client-supplied wallet/profile value.
 - Delivery contracts are created server-side; rewards and XP are calculated server-side, with a 90-second minimum duration and six-hour expiry.
 - Cloud save payloads have strict allowlists and size limits. Wallet, XP, level and purchases are excluded from client-submitted save data.
 
