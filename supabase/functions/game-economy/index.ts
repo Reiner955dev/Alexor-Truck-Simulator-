@@ -35,9 +35,11 @@ Deno.serve(async (req: Request) => {
   if (limitError) return respond(503, { error: "rate_limit_unavailable" });
   if (allowed !== true) return respond(429, { error: "rate_limit_exceeded" });
 
-  if (Number(req.headers.get("content-length") ?? "0") > 8000) return respond(413, { error: "payload_too_large" });
+  let rawBody: string;
+  try { rawBody = await req.text(); } catch { return respond(400, { error: "invalid_body" }); }
+  if (new TextEncoder().encode(rawBody).length > 8000) return respond(413, { error: "payload_too_large" });
   let body: unknown;
-  try { body = await req.json(); } catch { return respond(400, { error: "invalid_json" }); }
+  try { body = JSON.parse(rawBody); } catch { return respond(400, { error: "invalid_json" }); }
   if (!isObject(body) || !isObject(body.payload)) return respond(400, { error: "invalid_payload" });
   const profileId = body.profile_id, requestId = body.request_id, action = body.action;
   const actions = ["buy_truck", "hire_driver", "buy_garage", "refuel", "start_delivery", "complete_delivery"];
