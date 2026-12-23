@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply Alexor's visual layer to the checked-out Amethyst Android submodule.
+"""Apply NovaReal's visual layer to the checked-out Amethyst Android submodule.
 
 Fail closed: if upstream layout anchors change, stop the build instead of
 silently producing a partially branded or broken launcher.
@@ -19,7 +19,7 @@ HEADER = """            <TextView
                 android:layout_marginStart="22dp"
                 android:layout_marginTop="22dp"
                 android:layout_marginEnd="22dp"
-                android:text="ALEXOR  /  JAVA EDITION"
+                android:text="NOVAREAL  /  JAVA EDITION"
                 android:textColor="@color/alexor_text_primary"
                 android:textSize="22sp"
                 android:textStyle="bold"
@@ -33,7 +33,7 @@ HEADER = """            <TextView
                 android:layout_marginStart="22dp"
                 android:layout_marginTop="5dp"
                 android:layout_marginEnd="22dp"
-                android:text="TU MUNDO. TUS VERSIONES. TU AVENTURA."
+                android:text="MINECRAFT JAVA · ANDROID · SMART PERFORMANCE"
                 android:textColor="@color/alexor_text_secondary"
                 android:textSize="11sp"
                 android:letterSpacing="0.10"
@@ -71,7 +71,7 @@ colors = ROOT / "res/values/colors.xml"
 ct = colors.read_text(encoding="utf-8")
 if "alexor_surface" not in ct:
     ct = ct.replace("</resources>", """
-    <!-- Alexor premium launcher palette -->
+    <!-- NovaReal premium launcher palette -->
     <color name="alexor_surface">#171B27</color>
     <color name="alexor_surface_pressed">#252D40</color>
     <color name="alexor_border">#39445D</color>
@@ -101,4 +101,4 @@ if old in st and "alexor_menu_card" not in st:
 elif "alexor_menu_card" not in st:
     raise SystemExit("LauncherMenuButton.Universal style anchor missing")
 
-print("Alexor visual layer applied to both launcher orientations.")
+print("NovaReal visual layer applied to both launcher orientations.")
