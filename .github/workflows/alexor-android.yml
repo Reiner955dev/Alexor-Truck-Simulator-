@@ -64,10 +64,33 @@ jobs:
         working-directory: upstream/Amethyst-Android
         run: ./gradlew :app_pojavlauncher:assembleDebug --stacktrace
 
-      - name: Upload debug APK
+      - name: Rename APK for NovaReal delivery
+        working-directory: upstream/Amethyst-Android
+        run: |
+          APK="app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk"
+          test -f "$APK"
+          mv "$APK" "app_pojavlauncher/build/outputs/apk/debug/NovaReal-Launcher.apk"
+          test -f "app_pojavlauncher/build/outputs/apk/debug/NovaReal-Launcher.apk"
+
+      - name: Verify NovaReal APK label resources
+        working-directory: upstream/Amethyst-Android
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          apk = Path("app_pojavlauncher/build/outputs/apk/debug/NovaReal-Launcher.apk")
+          with zipfile.ZipFile(apk) as z:
+              assert "resources.arsc" in z.namelist(), "resources.arsc missing"
+              data = z.read("resources.arsc")
+              assert b"NovaReal Launcher" in data, "NovaReal Launcher label missing from compiled resources"
+              assert b"Amethyst (Debug)" not in data, "Old debug app label remains in compiled resources"
+          print("NovaReal app label verified in APK resources.")
+          PY
+
+      - name: Upload NovaReal APK
         uses: actions/upload-artifact@v4
         with:
-          name: alexor-minecraft-java-debug
-          path: upstream/Amethyst-Android/app_pojavlauncher/build/outputs/apk/debug/*.apk
+          name: NovaReal-Launcher-apk
+          path: upstream/Amethyst-Android/app_pojavlauncher/build/outputs/apk/debug/NovaReal-Launcher.apk
           if-no-files-found: error
           retention-days: 14
