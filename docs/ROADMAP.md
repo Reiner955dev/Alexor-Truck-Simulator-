@@ -15,9 +15,9 @@
 ## Fase 3 — Mundo de Estados Unidos
 - [x] Carretera procedural de prueba y señalización básica.
 - [x] Vegetación y tráfico provisional.
-- [ ] Ciudades, cruces, carreteras regionales y puntos de interés.
-- [ ] Estaciones de servicio, áreas de descanso, peajes y básculas.
-- [ ] Carga de regiones por sectores para rendimiento móvil.
+- [x] Tres zonas regionales provisionales: Washington, Oregon y California.\n- [x] Áreas urbanas visuales de Seattle, Portland y Sacramento.\n- [x] Señalización regional, áreas de servicio visuales y vegetación de carretera.\n- [ ] Cruces, rampas de salida y carreteras secundarias transitables.
+- [x] Áreas de servicio y descanso representadas visualmente (sin interacción todavía).\n- [ ] Repostaje interactivo, peajes y básculas funcionales.
+- [ ] Carga y descarga de regiones por sectores para rendimiento móvil; la versión actual mantiene el mapa cargado.
 
 ## Fase 4 — Fletes y mercancías
 - [x] Mercado inicial de tres contratos.
