@@ -30,7 +30,7 @@ function validateSave(s: Record<string, unknown>): boolean {
   }
   if (s.route_state !== undefined) {
     if (!object(s.route_state) || Object.keys(s.route_state).some(k => !["route_id", "checkpoint"].includes(k))) return false;
-    if (s.route_state.route_id !== undefined && !textField(s.route_state.route_id, 64)) return false;
+    if (s.route_state.route_id !== undefined && s.route_state.route_id !== "starter_route") return false;
     if (s.route_state.checkpoint !== undefined &&
       (!Number.isInteger(s.route_state.checkpoint) || Number(s.route_state.checkpoint) < 0 || Number(s.route_state.checkpoint) > 10000)) return false;
   }
