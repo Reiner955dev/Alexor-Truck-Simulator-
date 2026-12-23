@@ -89,6 +89,8 @@ for key, label in (("app_name", "NovaReal Launcher"), ("app_short_name", "NovaRe
 strings.write_text(stx, encoding="utf-8")
 
 # Install the NovaReal vector logo and Android 8+ adaptive launcher icons.
+drawable_dir = ROOT / "res/drawable"
+drawable_dir.mkdir(parents=True, exist_ok=True)
 logo_src = Path("branding/novareal_logo.xml")
 (drawable_dir / "novareal_logo.xml").write_text(logo_src.read_text(encoding="utf-8"), encoding="utf-8")
 
