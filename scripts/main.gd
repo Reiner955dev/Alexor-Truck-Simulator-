@@ -15,7 +15,7 @@ var fuel := 100.0
 var telemetry: Label
 var speed_kmh := 0.0
 var freight = FreightMarketScript.new()
-var cargo_visuals: Node3D
+var cargo_visuals
 var freight_label: Label
 var freight_status: Label
 var pickup_marker: MeshInstance3D
@@ -452,7 +452,8 @@ func _update_freight_progress() -> void:
 			cargo_visuals.clear_cargo()
 			freight.finish()
 			freight_status.text = "ENTREGA COMPLETADA: recibiste $%d." % reward
-			_refresh_freight_ui()
+			pickup_marker.visible = true
+			delivery_marker.visible = false
 
 func _update_hud() -> void:
 	if is_instance_valid(telemetry):
