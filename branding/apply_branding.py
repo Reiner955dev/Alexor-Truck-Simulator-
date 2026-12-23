@@ -132,3 +132,32 @@ st = st[:match.start(2)] + body + st[match.end(2):]
 styles.write_text(st, encoding="utf-8")
 
 print("NovaReal landscape-first branding, menu layout, app labels and adaptive icons applied.")
+
+# Restore the intended offline/local-account flow. Creating a local username
+# must not be gated by ownership of Minecraft Java on a Microsoft account.
+auth_select = Path("upstream/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SelectAuthFragment.java")
+auth_text = auth_select.read_text(encoding="utf-8")
+old_local_click = 'mLocalButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity(), () -> Tools.swapFragment(requireActivity(), LocalLoginFragment.class, LocalLoginFragment.TAG, null)));'
+new_local_click = 'mLocalButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), LocalLoginFragment.class, LocalLoginFragment.TAG, null));'
+if old_local_click in auth_text:
+    auth_text = auth_text.replace(old_local_click, new_local_click, 1)
+elif new_local_click not in auth_text:
+    raise SystemExit("Local account selection handler anchor not found")
+auth_text = auth_text.replace('import static net.kdt.pojavlaunch.Tools.hasNoOnlineProfileDialog;\n\n', '')
+auth_select.write_text(auth_text, encoding="utf-8")
+
+local_login = Path("upstream/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/LocalLoginFragment.java")
+local_text = local_login.read_text(encoding="utf-8")
+local_text = local_text.replace('import static net.kdt.pojavlaunch.Tools.hasOnlineProfile;\n\n', '')
+old_guard = '''        // This is overkill but meh
+        if (!hasOnlineProfile()){
+            Tools.swapFragment(requireActivity(), MainMenuFragment.class, MainMenuFragment.TAG, null);
+        }
+'''
+if old_guard in local_text:
+    local_text = local_text.replace(old_guard, '', 1)
+elif 'if (!hasOnlineProfile())' in local_text:
+    raise SystemExit("Unexpected local-login account guard; refusing unsafe partial patch")
+local_login.write_text(local_text, encoding="utf-8")
+
+print("Local/offline account creation no longer requires a Microsoft-owned Java account.")
