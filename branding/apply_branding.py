@@ -61,6 +61,18 @@ for path in LAYOUTS:
     text = text[:pos] + tail
     path.write_text(text, encoding="utf-8")
 
+# Set the installed Android app name in the default locale.
+strings = ROOT / "res/values/strings.xml"
+stx = strings.read_text(encoding="utf-8")
+for key, label in (("app_name", "NovaReal Launcher"), ("app_short_name", "NovaReal")):
+    old_label = f'<string name="{key}" translatable="false">Amethyst</string>'
+    new_label = f'<string name="{key}" translatable="false">{label}</string>'
+    if old_label in stx:
+        stx = stx.replace(old_label, new_label, 1)
+    elif new_label not in stx:
+        raise SystemExit(f"Expected {key} resource anchor missing")
+strings.write_text(stx, encoding="utf-8")
+
 # Install the custom ripple drawable into Android resources.
 drawable_src = Path("branding/alexor_menu_card.xml")
 drawable_dir = ROOT / "res/drawable"
