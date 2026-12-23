@@ -8,14 +8,14 @@
     android:layout_height="match_parent"
     android:background="#0B1020"
     android:clipToPadding="false"
-    android:padding="14dp">
+    android:padding="14dp">\n\n    <ImageView\n        android:id="@+id/novareal_minecraft_background"\n        android:layout_width="0dp"\n        android:layout_height="0dp"\n        android:src="@drawable/novareal_minecraft_background"\n        android:scaleType="centerCrop"\n        android:contentDescription="Minecraft-inspired block landscape background"\n        app:layout_constraintTop_toTopOf="parent"\n        app:layout_constraintBottom_toBottomOf="parent"\n        app:layout_constraintStart_toStartOf="parent"\n        app:layout_constraintEnd_toEndOf="parent" />\n\n    <View\n        android:id="@+id/novareal_background_tint"\n        android:layout_width="0dp"\n        android:layout_height="0dp"\n        android:background="#9908111F"\n        app:layout_constraintTop_toTopOf="parent"\n        app:layout_constraintBottom_toBottomOf="parent"\n        app:layout_constraintStart_toStartOf="parent"\n        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- Main branded shell -->
     <View
         android:id="@+id/novareal_shell"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="#11182A"
+        android:background="#A611182A"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -33,7 +33,7 @@
         android:id="@+id/novareal_left_panel"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="#0E1424"
+        android:background="#D10E1424"
         app:layout_constraintStart_toStartOf="@id/novareal_shell"
         app:layout_constraintEnd_toStartOf="@id/novareal_split"
         app:layout_constraintTop_toTopOf="@id/novareal_shell"
@@ -274,7 +274,7 @@
         android:id="@+id/_background_display_view"
         android:layout_width="0dp"
         android:layout_height="1dp"
-        android:background="#303B59"
+        android:background="#8B7CFF"
         app:layout_constraintStart_toEndOf="@id/novareal_split"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toTopOf="@id/mc_version_spinner" />
