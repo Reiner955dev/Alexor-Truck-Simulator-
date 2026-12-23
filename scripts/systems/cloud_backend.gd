@@ -59,7 +59,7 @@ func create_cloud_profile(profile: Dictionary) -> void:
 		"driver_name": str(profile.get("driver_name", "Conductor")),
 		"gender": gender,
 		"company_name": str(profile.get("company_name", "Empresa")),
-		"preferred_truck": str(profile.get("truck_id", "alexor_daycab"))
+		"preferred_truck": "alexor_daycab"
 	}
 	_send(FUNCTION_SAVE, HTTPClient.METHOD_POST, body, "create_cloud_profile", true, true)
 
