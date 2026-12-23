@@ -2,11 +2,11 @@
 
 ## Compilación automatizada
 
-El repositorio incluye el preset **Android** y el flujo de GitHub Actions `.github/workflows/android-apk.yml`. Cada push a `main` y cada ejecución manual intenta:
+El repositorio incluye el preset **Android** y el flujo de GitHub Actions `.github/workflows/android-apk.yml`. Cada push a `main` o a la rama de seguridad, cada pull request hacia `main` y cada ejecución manual intenta:
 
-1. Instalar Java 17, Android SDK y los paquetes compatibles con Godot 4.3.
+1. Instalar Java 17, Android SDK 35 (Android 15) y los paquetes compatibles con Godot 4.3.
 2. Instalar Godot 4.3 y sus plantillas de exportación coincidentes.
-3. Importar y arrancar el proyecto en modo headless.
+3. Importar el proyecto y compilar todos los scripts GDScript. La comprobación de scripts no sustituye la ejecución gráfica en un dispositivo.
 4. Exportar una APK de depuración para ARM64.
 5. Publicar la APK como artefacto de GitHub Actions durante 14 días.
 
