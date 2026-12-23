@@ -8,6 +8,7 @@ const FreightMarketScript = preload("res://scripts/systems/freight_market.gd")
 const CargoVisualsScript = preload("res://scripts/systems/cargo_visuals.gd")
 const CompanySystemScript = preload("res://scripts/systems/company_system.gd")
 const CareerSystemScript = preload("res://scripts/systems/career_system.gd")
+const RouteAdvisorScript = preload("res://scripts/systems/route_advisor.gd")
 
 var truck: VehicleBody3D
 var trailer_body: RigidBody3D
@@ -27,6 +28,9 @@ var world_map: Node
 var company_system = CompanySystemScript.new()
 var career_system = CareerSystemScript.new()
 var profile_banner: Label
+var gps_label: Label
+var service_button: Button
+var driver_fatigue := 0.0
 
 func _ready() -> void:
 	_setup_input_actions()
@@ -64,10 +68,12 @@ func _physics_process(delta: float) -> void:
 			wheel.steering = -steer_input * MAX_STEER_ANGLE
 	var distance_km := speed_mps * delta / 1000.0
 	GameData.odometer_km += distance_km
+	driver_fatigue = clampf(driver_fatigue + distance_km * 0.35, 0.0, 100.0)
 	fuel = maxf(0.0, fuel - throttle * FUEL_RATE * speed_mps * delta)
 	GameData.fuel = fuel
 	_update_hud()
 	_update_freight_progress()
+	_update_gps()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C:
@@ -382,6 +388,12 @@ func _create_hud() -> void:
 	layer.add_child(freight_label)
 	freight_status = Label.new()
 	freight_status.position = Vector2(24, 160)
+	gps_label = Label.new()
+	gps_label.position = Vector2(500, 20)
+	gps_label.custom_minimum_size = Vector2(460, 90)
+	gps_label.add_theme_font_size_override("font_size", 18)
+	gps_label.add_theme_color_override("font_color", Color(0.86, 0.95, 1.0))
+	layer.add_child(gps_label)
 	freight_status.add_theme_font_size_override("font_size", 18)
 	freight_status.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(freight_status)
@@ -414,6 +426,13 @@ func _create_hud() -> void:
 	company_button.size = Vector2(180, 54)
 	company_button.pressed.connect(_open_company_panel)
 	layer.add_child(company_button)
+	service_button = Button.new()
+	service_button.text = "SERVICIO"
+	service_button.position = Vector2(1050, 154)
+	service_button.size = Vector2(180, 54)
+	service_button.disabled = true
+	service_button.pressed.connect(_on_service_stop)
+	layer.add_child(service_button)
 
 func _make_drive_button(layer: CanvasLayer, caption: String, action_name: String, pos: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
@@ -485,6 +504,62 @@ func _update_freight_progress() -> void:
 func _update_hud() -> void:
 	if is_instance_valid(telemetry):
 		telemetry.text = "ALEXOR TRUCK SIMULATOR   %03d km/h   COMBUSTIBLE %d%%" % [roundi(speed_kmh), roundi(fuel)]
+
+func _update_gps() -> void:
+	if not is_instance_valid(gps_label) or truck == null:
+		return
+	if not freight.active:
+		gps_label.text = "GPS  |  SIN DESTINO ACTIVO\nFATIGA DEL CONDUCTOR: %d%%" % roundi(driver_fatigue)
+		_update_service_availability()
+		return
+	var offer: Dictionary = freight.current_offer
+	var target_z := float(offer.get("pickup_z", -65.0))
+	var target_name := str(offer.get("origin", "PATIO DE CARGA"))
+	if freight.cargo_loaded:
+		target_z = float(offer.get("delivery_z", -420.0))
+		target_name = str(offer.get("destination", "DESTINO"))
+	var target := Vector3(0.0, truck.global_position.y, target_z)
+	var guidance: Dictionary = RouteAdvisorScript.calculate(truck.global_position, target, speed_kmh)
+	gps_label.text = "GPS  |  %s\n%s  |  %.1f km  |  ETA %.0f min\nFATIGA: %d%%" % [
+		target_name,
+		str(guidance.get("instruction", "CONTINÚA")),
+		float(guidance.get("distance_km", 0.0)),
+		float(guidance.get("eta_minutes", 0.0)),
+		roundi(driver_fatigue)
+	]
+	_update_service_availability()
+
+func _update_service_availability() -> void:
+	if not is_instance_valid(service_button) or truck == null:
+		return
+	var near_station := false
+	for station_z in [-820.0, -1980.0, -3150.0]:
+		if absf(truck.global_position.z - station_z) < 22.0 and absf(truck.global_position.x) < 42.0:
+			near_station = true
+			break
+	service_button.disabled = not near_station or speed_kmh > 3.0
+	service_button.text = "SERVICIO DISPONIBLE" if not service_button.disabled else "SERVICIO"
+
+func _on_service_stop() -> void:
+	if truck == null or speed_kmh > 3.0:
+		return
+	var near_station := false
+	for station_z in [-820.0, -1980.0, -3150.0]:
+		if absf(truck.global_position.z - station_z) < 22.0 and absf(truck.global_position.x) < 42.0:
+			near_station = true
+			break
+	if not near_station:
+		return
+	var quantity := 100.0 - fuel
+	if quantity > 0.1:
+		if not GameData.refuel(quantity, 1.2):
+			freight_status.text = "SALDO INSUFICIENTE PARA REPOSTAR."
+			return
+		fuel = GameData.fuel
+	driver_fatigue = 0.0
+	ProfileManager.update_active_profile({"fuel": fuel, "money": GameData.money})
+	freight_status.text = "SERVICIO COMPLETADO: combustible revisado y descanso realizado."
+	_update_hud()
 
 func _open_company_panel() -> void:
 	if get_node_or_null("CompanyLayer") != null:
