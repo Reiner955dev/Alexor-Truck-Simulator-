@@ -29,23 +29,23 @@ strings.write_text(stx, encoding="utf-8")
 gradle_file = Path("upstream/Amethyst-Android/app_pojavlauncher/build.gradle")
 gradle_text = gradle_file.read_text(encoding="utf-8")
 gradle_text, debug_name_count = re.subn(
-    r'(resValue\\s+"string",\\s+"app_name",\\s+)"Amethyst \\(Debug\\)"',
-    r'\\1"NovaReal Launcher"',
+    r'(resValue\s+"string",\s+"app_name",\s+)"Amethyst \\(Debug\\)"',
+    r'\1"NovaReal Launcher"',
     gradle_text,
 )
 gradle_text, debug_short_count = re.subn(
-    r'(resValue\\s+"string",\\s+"app_short_name",\\s+)"Amethyst \\(Debug\\)"',
-    r'\\1"NovaReal Launcher"',
+    r'(resValue\s+"string",\s+"app_short_name",\s+)"Amethyst \\(Debug\\)"',
+    r'\1"NovaReal Launcher"',
     gradle_text,
 )
 gradle_text, release_name_count = re.subn(
-    r'(resValue\\s+"string",\\s+"app_name",\\s+)"Amethyst"',
-    r'\\1"NovaReal Launcher"',
+    r'(resValue\s+"string",\s+"app_name",\s+)"Amethyst"',
+    r'\1"NovaReal Launcher"',
     gradle_text,
 )
 gradle_text, release_short_count = re.subn(
-    r'(resValue\\s+"string",\\s+"app_short_name",\\s+)"Amethyst"',
-    r'\\1"NovaReal Launcher"',
+    r'(resValue\s+"string",\s+"app_short_name",\s+)"Amethyst"',
+    r'\1"NovaReal Launcher"',
     gradle_text,
 )
 if (debug_name_count, debug_short_count, release_name_count, release_short_count) != (1, 1, 1, 1):
