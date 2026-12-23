@@ -37,7 +37,7 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
 
       - name: Install Godot 4.3 and matching export templates
         uses: chickensoft-games/setup-godot@v2
@@ -69,6 +69,10 @@ jobs:
           godot --headless --path . --install-android-build-template --export-debug "Android" build/AlexorTruckSimulator-debug.apk
           test -s build/AlexorTruckSimulator-debug.apk
           file build/AlexorTruckSimulator-debug.apk
+          unzip -l build/AlexorTruckSimulator-debug.apk > build/apk-contents.txt
+          grep -q "lib/armeabi-v7a/" build/apk-contents.txt
+          grep -q "lib/arm64-v8a/" build/apk-contents.txt
+          echo "APK contains ARMv7 and ARM64 native libraries."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
