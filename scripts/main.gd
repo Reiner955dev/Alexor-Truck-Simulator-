@@ -199,7 +199,7 @@ func _create_truck() -> void:
 	var trailer_mesh := BoxMesh.new()
 	trailer_mesh.size = Vector3(2.5, 3.1, 7.0)
 	trailer.mesh = trailer_mesh
-	trailer.position = Vector3(0, 2.05, 5.4)
+	trailer.position = Vector3(0, 0.1, 5.4)
 	var white := StandardMaterial3D.new()
 	white.albedo_color = Color(0.82, 0.84, 0.86)
 	trailer.material_override = white
@@ -228,7 +228,7 @@ func _add_trailer_wheel(parent: Node3D, side: float, z_offset: float) -> void:
 	tire_mesh.height = 0.3
 	tire.mesh = tire_mesh
 	tire.rotation_degrees.z = 90.0
-	tire.position = Vector3(side, -1.28, z_offset)
+	tire.position = Vector3(side, -1.0, z_offset)
 	var rubber := StandardMaterial3D.new()
 	rubber.albedo_color = Color(0.025, 0.03, 0.035)
 	rubber.roughness = 0.96
