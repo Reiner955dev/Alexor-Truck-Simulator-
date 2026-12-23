@@ -63,6 +63,9 @@ jobs:
           godot --headless --path . --script res://tests/validate_scripts.gd
           test -s scenes/main.tscn
 
+      - name: Install project Android Gradle build template
+        run: godot --headless --editor --path . --install-android-build-template
+
       - name: Export ARM64 APK
         run: |
           mkdir -p build
