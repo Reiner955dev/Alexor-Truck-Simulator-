@@ -15,6 +15,7 @@ var speed_kmh := 0.0
 
 func _ready() -> void:
 	_setup_input_actions()
+	_load_progress()
 	_create_environment()
 	_create_road()
 	var roadside := preload("res://scripts/systems/roadside_generator.gd").new()
@@ -38,7 +39,10 @@ func _physics_process(delta: float) -> void:
 	for wheel in wheels:
 		if wheel.use_as_steering:
 			wheel.steering = -steer_input * MAX_STEER_ANGLE
+	var distance_km := speed_mps * delta / 1000.0
+	GameData.odometer_km += distance_km
 	fuel = maxf(0.0, fuel - throttle * FUEL_RATE * speed_mps * delta)
+	GameData.fuel = fuel
 	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -245,3 +249,24 @@ func _make_drive_button(layer: CanvasLayer, caption: String, action_name: String
 func _update_hud() -> void:
 	if is_instance_valid(telemetry):
 		telemetry.text = "ALEXOR TRUCK SIMULATOR   %03d km/h   COMBUSTIBLE %d%%" % [roundi(speed_kmh), roundi(fuel)]
+
+func _load_progress() -> void:
+	var saved := SaveManager.load_game()
+	if not saved.is_empty():
+		GameData.money = int(saved.get("money", GameData.money))
+		GameData.fuel = float(saved.get("fuel", GameData.fuel))
+		GameData.odometer_km = float(saved.get("odometer_km", 0.0))
+	fuel = GameData.fuel
+
+func _save_progress() -> void:
+	GameData.fuel = fuel
+	SaveManager.save_game({
+		"money": GameData.money,
+		"fuel": GameData.fuel,
+		"odometer_km": GameData.odometer_km,
+		"selected_truck": GameData.selected_truck
+	})
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_save_progress()
