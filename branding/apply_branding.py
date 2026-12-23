@@ -29,12 +29,12 @@ strings.write_text(stx, encoding="utf-8")
 gradle_file = Path("upstream/Amethyst-Android/app_pojavlauncher/build.gradle")
 gradle_text = gradle_file.read_text(encoding="utf-8")
 gradle_text, debug_name_count = re.subn(
-    r'(resValue\s+"string",\s+"app_name",\s+)"Amethyst \\(Debug\\)"',
+    r'(resValue\s+"string",\s+"app_name",\s+)"Amethyst \(Debug\)"',
     r'\1"NovaReal Launcher"',
     gradle_text,
 )
 gradle_text, debug_short_count = re.subn(
-    r'(resValue\s+"string",\s+"app_short_name",\s+)"Amethyst \\(Debug\\)"',
+    r'(resValue\s+"string",\s+"app_short_name",\s+)"Amethyst \(Debug\)"',
     r'\1"NovaReal Launcher"',
     gradle_text,
 )
