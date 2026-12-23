@@ -33,10 +33,8 @@ func _scan_scripts(directory_path: String) -> void:
 				if resource == null or not (resource is Script):
 					push_error("Could not compile script: " + entry_path)
 					failures += 1
-				else:
-					var compile_result: Error = (resource as Script).reload()
-					if compile_result != OK:
-						push_error("Script reload failed: " + entry_path)
-						failures += 1
+				elif not (resource as Script).can_instantiate():
+					push_error("Script cannot instantiate: " + entry_path)
+					failures += 1
 		entry = directory.get_next()
 	directory.list_dir_end()
