@@ -24,6 +24,8 @@ jobs:
         run: godot --headless --path . --script res://tests/validate_scripts.gd
       - name: Run headless project startup
         shell: bash
+        env:
+          ALEXOR_HEADLESS_TEST: "1"
         run: |
           set -o pipefail
           timeout 30s godot --headless --path . --quit-after 5 2>&1 | tee godot-startup.log
