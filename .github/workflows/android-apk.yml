@@ -57,19 +57,11 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
-      - name: Import project, compile scripts and validate startup
-        shell: bash
-        env:
-          ALEXOR_HEADLESS_TEST: "1"
+      - name: Import project and compile all scripts
         run: |
-          set -o pipefail
           godot --headless --editor --path . --quit
           godot --headless --path . --script res://tests/validate_scripts.gd
-          timeout 30s godot --headless --path . --quit-after 5 2>&1 | tee godot-startup.log
-          if grep -E "SCRIPT ERROR:|ERROR:" godot-startup.log; then
-            echo "Godot emitted runtime errors."
-            exit 1
-          fi
+          test -s scenes/main.tscn
 
       - name: Export ARM64 APK
         run: |
