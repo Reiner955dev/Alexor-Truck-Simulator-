@@ -672,6 +672,7 @@ func _on_cloud_operation_completed(kind: String, success: bool, data: Dictionary
 		var local_id := str(cloud_profile.get("local_profile_id", ""))
 		if not local_id.is_empty():
 			GameData.money = int(cloud_profile.get("money", GameData.money))
+			GameData.selected_truck = str(cloud_profile.get("preferred_truck", "alexor_daycab"))
 			fuel = float(cloud_profile.get("fuel_level", GameData.fuel))
 			GameData.fuel = fuel
 			ProfileManager.update_active_profile({
@@ -679,7 +680,8 @@ func _on_cloud_operation_completed(kind: String, success: bool, data: Dictionary
 				"fuel": fuel,
 				"xp": int(cloud_profile.get("xp", 0)),
 				"experience": int(cloud_profile.get("xp", 0)),
-				"level": int(cloud_profile.get("level", 1))
+				"level": int(cloud_profile.get("level", 1)),
+				"truck_id": GameData.selected_truck
 			})
 			CloudBackend.load_cloud_game(local_id)
 	elif kind == "load":
@@ -889,9 +891,8 @@ func _create_profile_setup() -> void:
 		logo.add_item(logo_name)
 	layout.add_child(_labeled_control("Logotipo", logo))
 	var truck_choice := OptionButton.new()
-	truck_choice.add_item("Alexor Day Cab")
-	truck_choice.add_item("Long Haul 6x4")
-	truck_choice.add_item("Heavy Duty")
+	truck_choice.add_item("Alexor Day Cab (camión inicial)")
+
 	layout.add_child(_labeled_control("Camión preferido", truck_choice))
 	var enter := Button.new()
 	enter.text = "ENTRAR CON PERFIL SELECCIONADO"
