@@ -62,6 +62,10 @@ drawable_dir.mkdir(parents=True, exist_ok=True)
     Path("branding/alexor_menu_card.xml").read_text(encoding="utf-8"), encoding="utf-8"
 )
 
+(drawable_dir / "novareal_minecraft_background.xml").write_text(
+    Path("branding/novareal_minecraft_background.xml").read_text(encoding="utf-8"), encoding="utf-8"
+)
+
 adaptive = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/novareal_icon_background" />
