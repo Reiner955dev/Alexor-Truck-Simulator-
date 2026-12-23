@@ -114,6 +114,27 @@ func _create_hud() -> void:
 	hint.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(hint)
 
+	_make_drive_button(layer, "ACELERAR", "accelerate", Vector2(760, 520), Vector2(190, 100))
+	_make_drive_button(layer, "FRENAR", "brake", Vector2(550, 520), Vector2(170, 100))
+	_make_drive_button(layer, "◀", "steer_left", Vector2(40, 520), Vector2(120, 100))
+	_make_drive_button(layer, "▶", "steer_right", Vector2(175, 520), Vector2(120, 100))
+	var camera_button := Button.new()
+	camera_button.text = "CÁMARA"
+	camera_button.position = Vector2(1020, 24)
+	camera_button.size = Vector2(180, 64)
+	camera_button.pressed.connect(func(): _set_camera((camera_mode + 1) % cameras.size()))
+	layer.add_child(camera_button)
+
+func _make_drive_button(layer: CanvasLayer, caption: String, action_name: String, pos: Vector2, button_size: Vector2) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.position = pos
+	button.size = button_size
+	button.add_theme_font_size_override("font_size", 24)
+	button.button_down.connect(func(): Input.action_press(action_name))
+	button.button_up.connect(func(): Input.action_release(action_name))
+	layer.add_child(button)
+
 func _update_hud() -> void:
 	if is_instance_valid(telemetry):
 		telemetry.text = "ALEXOR TRUCK SIMULATOR     %03d km/h     COMBUSTIBLE %d%%" % [roundi(speed_kmh), roundi(fuel)]
