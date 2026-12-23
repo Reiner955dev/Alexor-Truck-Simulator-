@@ -35,6 +35,7 @@ var _autosave_elapsed := 0.0
 var cloud_mission_id := ""
 var cloud_delivery_submitted := false
 var pending_cloud_economy_action := ""
+var cloud_delivery_retry_timer := 0.0
 
 func _ready() -> void:
 	CloudBackend.auth_completed.connect(_on_cloud_auth_completed)
@@ -80,6 +81,7 @@ func _physics_process(delta: float) -> void:
 	_update_hud()
 	_update_freight_progress()
 	_update_gps()
+	cloud_delivery_retry_timer = maxf(0.0, cloud_delivery_retry_timer - delta)
 	_autosave_elapsed += delta
 	if _autosave_elapsed >= 60.0:
 		_autosave_elapsed = 0.0
@@ -512,7 +514,7 @@ func _update_freight_progress() -> void:
 		var destination := Vector2(0.0, float(offer.get("delivery_z", -420.0)))
 		if truck_xz.distance_to(destination) < 16.0 and speed_kmh < 8.0:
 			if CloudBackend.is_authenticated():
-				if cloud_mission_id.is_empty() or cloud_delivery_submitted:
+				if cloud_mission_id.is_empty() or cloud_delivery_submitted or cloud_delivery_retry_timer > 0.0:
 					return
 				cloud_delivery_submitted = true
 				pending_cloud_economy_action = "complete_delivery"
@@ -657,6 +659,11 @@ func _on_cloud_operation_completed(kind: String, success: bool, data: Dictionary
 				cloud_delivery_submitted = false
 			elif pending_cloud_economy_action == "complete_delivery":
 				cloud_delivery_submitted = false
+				cloud_delivery_retry_timer = 15.0
+				if str(data.get("error", "")) in ["mission_expired", "mission_not_active", "mission_not_found"]:
+					freight.finish()
+					cloud_mission_id = ""
+					cloud_delivery_retry_timer = 0.0
 			pending_cloud_economy_action = ""
 		return
 	if kind == "create_cloud_profile":
@@ -688,6 +695,7 @@ func _on_cloud_operation_completed(kind: String, success: bool, data: Dictionary
 			changes["level"] = int(data.get("level", 1))
 			cloud_mission_id = ""
 			cloud_delivery_submitted = false
+			cloud_delivery_retry_timer = 0.0
 			cargo_visuals.clear_cargo()
 			freight.finish()
 			pickup_marker.visible = true
