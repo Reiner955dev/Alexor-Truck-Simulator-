@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
       user_id: session.user.id, local_profile_id: localId, driver_name: driver.trim(),
       gender, company_name: company.trim(), preferred_truck: truck,
     }, { onConflict: "user_id,local_profile_id" })
-      .select("id,local_profile_id,driver_name,gender,company_name,preferred_truck,level,xp,created_at").single();
+      .select("id,local_profile_id,driver_name,gender,company_name,preferred_truck,level,xp,money,fuel_level,created_at").single();
     if (error) return respond(400, { error: "profile_save_failed" });
     return respond(200, { profile: data });
   }
