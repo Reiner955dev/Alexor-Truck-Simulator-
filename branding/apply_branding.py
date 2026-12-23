@@ -1,149 +1,103 @@
 #!/usr/bin/env python3
-"""Apply NovaReal's visual layer to the checked-out Amethyst Android submodule.
-
-Fail closed: if upstream layout anchors change, stop the build instead of
-silently producing a partially branded or broken launcher.
-"""
+"""Apply NovaReal's complete landscape-first Android branding to Amethyst."""
 from pathlib import Path
+import re
 
 ROOT = Path("upstream/Amethyst-Android/app_pojavlauncher/src/main")
-LAYOUTS = [
-    ROOT / "res/layout/fragment_launcher.xml",
-    ROOT / "res/layout-land/fragment_launcher.xml",
-]
+LAYOUT_TEMPLATE = Path("branding/novareal_landscape_launcher.xml")
 
-HEADER = """            <ImageView
-                android:id="@+id/novareal_brand_logo"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="22dp"
-                android:layout_marginTop="17dp"
-                android:contentDescription="NovaReal Launcher"
-                android:src="@drawable/novareal_logo"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+# Both resource variants use the same carefully arranged landscape dashboard.
+layout_text = LAYOUT_TEMPLATE.read_text(encoding="utf-8")
+for relative in ("res/layout/fragment_launcher.xml", "res/layout-land/fragment_launcher.xml"):
+    target = ROOT / relative
+    if not target.parent.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(layout_text, encoding="utf-8")
 
-            <TextView
-                android:id="@+id/novareal_brand_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_marginTop="17dp"
-                android:layout_marginEnd="22dp"
-                android:text="NOVAREAL  /  JAVA EDITION"
-                android:textColor="@color/alexor_text_primary"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.06"
-                app:layout_constraintStart_toEndOf="@id/novareal_brand_logo"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
-                android:id="@+id/novareal_brand_subtitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_marginTop="5dp"
-                android:layout_marginEnd="22dp"
-                android:text="MINECRAFT JAVA · ANDROID · SMART PERFORMANCE"
-                android:textColor="@color/alexor_text_secondary"
-                android:textSize="10sp"
-                android:letterSpacing="0.06"
-                app:layout_constraintStart_toEndOf="@id/novareal_brand_logo"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/novareal_brand_title" />
-"""
-
-for path in LAYOUTS:
-    text = path.read_text(encoding="utf-8")
-    if "novareal_brand_title" in text:
-        continue
-    anchor = '<com.kdt.mcgui.LauncherMenuButton\n'
-    if anchor not in text:
-        raise SystemExit(f"Expected launcher menu anchor missing: {path}")
-    text = text.replace(anchor, HEADER + "\n\t\t\t" + anchor, 1)
-    old = 'app:layout_constraintTop_toTopOf="parent"'
-    # Move the first menu item below the brand header, not the social divider.
-    pos = text.find('android:id="@+id/news_button"')
-    if pos < 0:
-        raise SystemExit(f"news_button missing: {path}")
-    tail = text[pos:]
-    idx = tail.find(old)
-    if idx < 0:
-        raise SystemExit(f"news_button top constraint missing: {path}")
-    tail = tail[:idx] + 'app:layout_constraintTop_toBottomOf="@id/novareal_brand_subtitle"' + tail[idx + len(old):]
-    text = text[:pos] + tail
-    path.write_text(text, encoding="utf-8")
-
-# Set the installed Android app name in the default locale.
+# Set both the app label and the launcher's short label.
 strings = ROOT / "res/values/strings.xml"
 stx = strings.read_text(encoding="utf-8")
-for key, label in (("app_name", "NovaReal Launcher"), ("app_short_name", "NovaReal")):
-    old_label = f'<string name="{key}" translatable="false">Amethyst</string>'
-    new_label = f'<string name="{key}" translatable="false">{label}</string>'
-    if old_label in stx:
-        stx = stx.replace(old_label, new_label, 1)
-    elif new_label not in stx:
-        raise SystemExit(f"Expected {key} resource anchor missing")
+for key in ("app_name", "app_short_name"):
+    pattern = rf'(<string\s+name="{key}"[^>]*>).*?(</string>)'
+    stx, count = re.subn(pattern, rf'\g<1>NovaReal Launcher\g<2>', stx, count=1)
+    if count != 1:
+        raise SystemExit(f"Could not set Android resource {key}")
 strings.write_text(stx, encoding="utf-8")
 
-# Install the NovaReal vector logo and Android 8+ adaptive launcher icons.
+# Install the NovaReal vector artwork and adaptive launcher icons.
 drawable_dir = ROOT / "res/drawable"
 drawable_dir.mkdir(parents=True, exist_ok=True)
-logo_src = Path("branding/novareal_logo.xml")
-(drawable_dir / "novareal_logo.xml").write_text(logo_src.read_text(encoding="utf-8"), encoding="utf-8")
+(drawable_dir / "novareal_logo.xml").write_text(
+    Path("branding/novareal_logo.xml").read_text(encoding="utf-8"), encoding="utf-8"
+)
+(drawable_dir / "alexor_menu_card.xml").write_text(
+    Path("branding/alexor_menu_card.xml").read_text(encoding="utf-8"), encoding="utf-8"
+)
 
-for icon_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-    icon_path = ROOT / "res/mipmap-anydpi-v26" / icon_name
-    if not icon_path.exists():
-        raise SystemExit(f"Adaptive launcher icon resource missing: {icon_path}")
-    icon_path.write_text("""<?xml version="1.0" encoding="utf-8"?>
+adaptive = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/novareal_icon_background" />
     <foreground android:drawable="@drawable/novareal_logo" />
 </adaptive-icon>
-""", encoding="utf-8")
+"""
+for icon_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+    icon_path = ROOT / "res/mipmap-anydpi-v26" / icon_name
+    if not icon_path.exists():
+        raise SystemExit(f"Adaptive icon resource missing: {icon_path}")
+    icon_path.write_text(adaptive, encoding="utf-8")
 
-# Install the custom ripple drawable into Android resources.
-drawable_src = Path("branding/alexor_menu_card.xml")
-drawable_dir = ROOT / "res/drawable"
-drawable_dir.mkdir(parents=True, exist_ok=True)
-(drawable_dir / "alexor_menu_card.xml").write_text(drawable_src.read_text(encoding="utf-8"), encoding="utf-8")
-
+# Keep the palette definitions deterministic and idempotent.
 colors = ROOT / "res/values/colors.xml"
 ct = colors.read_text(encoding="utf-8")
-if "alexor_surface" not in ct:
-    ct = ct.replace("</resources>", """
-    <!-- NovaReal premium launcher palette -->
-    <color name="alexor_surface">#171B27</color>
-    <color name="novareal_icon_background">#101522</color>
-    <color name="alexor_surface_pressed">#252D40</color>
-    <color name="alexor_border">#39445D</color>
-    <color name="alexor_accent">#8B7CFF</color>
-    <color name="alexor_text_primary">#F7F8FF</color>
-    <color name="alexor_text_secondary">#AAB3C8</color>
-</resources>""")
-    colors.write_text(ct, encoding="utf-8")
+palette = {
+    "novareal_icon_background": "#101522",
+    "alexor_surface": "#171B27",
+    "alexor_surface_pressed": "#252D40",
+    "alexor_border": "#39445D",
+    "alexor_accent": "#8B7CFF",
+    "alexor_text_primary": "#F7F8FF",
+    "alexor_text_secondary": "#AAB3C8",
+}
+for name, value in palette.items():
+    line = f'    <color name="{name}">{value}</color>'
+    pattern = rf'\s*<color\s+name="{name}"[^>]*>.*?</color>'
+    if re.search(pattern, ct):
+        ct = re.sub(pattern, "\n" + line, ct, count=1)
+    else:
+        ct = ct.replace("</resources>", line + "\n</resources>")
+colors.write_text(ct, encoding="utf-8")
 
+# Make the two launcher entry activities open in landscape.
+manifest = ROOT / "AndroidManifest.xml"
+mt = manifest.read_text(encoding="utf-8")
+for activity in (".TestStorageActivity", ".LauncherActivity"):
+    match = re.search(r'<activity\b[^>]*android:name="' + re.escape(activity) + r'"[^>]*>', mt, re.S)
+    if not match:
+        raise SystemExit(f"Manifest activity not found: {activity}")
+    tag = match.group(0)
+    if "android:screenOrientation=" not in tag:
+        updated = tag[:-1] + '\n            android:screenOrientation="landscape">'
+        mt = mt[:match.start()] + updated + mt[match.end():]
+manifest.write_text(mt, encoding="utf-8")
+
+# Style launcher menu buttons consistently.
 styles = ROOT / "res/values/styles.xml"
 st = styles.read_text(encoding="utf-8")
-old = """    <style name="LauncherMenuButton.Universal" parent="LauncherMenuButton">
-        <item name="android:layout_height">@dimen/_66sdp</item>
-    </style>"""
-new = """    <style name="LauncherMenuButton.Universal" parent="LauncherMenuButton">
-        <item name="android:layout_height">@dimen/_66sdp</item>
-        <item name="android:background">@drawable/alexor_menu_card</item>
-        <item name="android:textColor">@color/alexor_text_primary</item>
-        <item name="android:paddingStart">18dp</item>
-        <item name="android:paddingEnd">18dp</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:letterSpacing">0.01</item>
-    </style>"""
-if old in st and "alexor_menu_card" not in st:
-    st = st.replace(old, new)
-    styles.write_text(st, encoding="utf-8")
-elif "alexor_menu_card" not in st:
+style_pattern = r'(<style name="LauncherMenuButton\.Universal"[^>]*>)(.*?)(</style>)'
+match = re.search(style_pattern, st, re.S)
+if not match:
     raise SystemExit("LauncherMenuButton.Universal style anchor missing")
+body = match.group(2)
+items = (
+    '<item name="android:background">@drawable/alexor_menu_card</item>',
+    '<item name="android:textColor">@color/alexor_text_primary</item>',
+    '<item name="android:textAllCaps">false</item>',
+)
+for item in items:
+    name = re.search(r'name="([^"]+)"', item).group(1)
+    body = re.sub(r'<item\s+name="' + re.escape(name) + r'">.*?</item>', '', body)
+    body += "\n        " + item
+st = st[:match.start(2)] + body + st[match.end(2):]
+styles.write_text(st, encoding="utf-8")
 
-print("NovaReal visual layer applied to both launcher orientations.")
+print("NovaReal landscape-first branding, menu layout, app labels and adaptive icons applied.")
