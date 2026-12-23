@@ -6,6 +6,8 @@ const MAX_STEER_ANGLE := 0.38
 const FUEL_RATE := 0.00018
 const FreightMarketScript = preload("res://scripts/systems/freight_market.gd")
 const CargoVisualsScript = preload("res://scripts/systems/cargo_visuals.gd")
+const CompanySystemScript = preload("res://scripts/systems/company_system.gd")
+const CareerSystemScript = preload("res://scripts/systems/career_system.gd")
 
 var truck: VehicleBody3D
 var trailer_body: RigidBody3D
@@ -22,6 +24,8 @@ var freight_status: Label
 var pickup_marker: MeshInstance3D
 var delivery_marker: MeshInstance3D
 var world_map: Node
+var company_system = CompanySystemScript.new()
+var career_system = CareerSystemScript.new()
 var profile_banner: Label
 
 func _ready() -> void:
@@ -33,7 +37,7 @@ func _ready() -> void:
 	add_child(roadside)
 	_create_freight_markers()
 	var traffic := preload("res://scripts/systems/traffic_spawner.gd").new()
-	traffic.vehicle_count = 6
+	traffic.vehicle_count = 4
 	traffic.road_width = 16.0
 	traffic.spawn_length = 145.0
 	add_child(traffic)
@@ -97,7 +101,7 @@ func _create_environment() -> void:
 	add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -28, 0)
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false
 	sun.light_energy = 1.1
 	add_child(sun)
 
@@ -404,6 +408,12 @@ func _create_hud() -> void:
 	camera_button.size = Vector2(180, 60)
 	camera_button.pressed.connect(func(): _set_camera((camera_mode + 1) % cameras.size()))
 	layer.add_child(camera_button)
+	var company_button := Button.new()
+	company_button.text = "EMPRESA"
+	company_button.position = Vector2(1050, 92)
+	company_button.size = Vector2(180, 54)
+	company_button.pressed.connect(_open_company_panel)
+	layer.add_child(company_button)
 
 func _make_drive_button(layer: CanvasLayer, caption: String, action_name: String, pos: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
@@ -462,6 +472,10 @@ func _update_freight_progress() -> void:
 		if truck_xz.distance_to(destination) < 16.0 and speed_kmh < 8.0:
 			var reward := freight.calculate_reward(0.0)
 			GameData.earn(reward)
+			var active_profile := ProfileManager.get_active_profile()
+			var progressed := career_system.award_delivery(active_profile, float(offer.get("distance_km", 0.0)))
+			ProfileManager.update_active_profile({"experience": progressed.get("experience", 0), "level": progressed.get("level", 1), "skill_points": progressed.get("skill_points", 0)})
+			_update_profile_banner()
 			cargo_visuals.clear_cargo()
 			freight.finish()
 			freight_status.text = "ENTREGA COMPLETADA: recibiste $%d." % reward
@@ -471,6 +485,86 @@ func _update_freight_progress() -> void:
 func _update_hud() -> void:
 	if is_instance_valid(telemetry):
 		telemetry.text = "ALEXOR TRUCK SIMULATOR   %03d km/h   COMBUSTIBLE %d%%" % [roundi(speed_kmh), roundi(fuel)]
+
+func _open_company_panel() -> void:
+	if get_node_or_null("CompanyLayer") != null:
+		return
+	var profile := ProfileManager.get_active_profile()
+	if profile.is_empty():
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "CompanyLayer"
+	layer.layer = 15
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-230, -250)
+	panel.custom_minimum_size = Vector2(460, 500)
+	layer.add_child(panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	panel.add_child(layout)
+	var summary := Label.new()
+	summary.name = "CompanySummary"
+	summary.add_theme_font_size_override("font_size", 19)
+	layout.add_child(summary)
+	_refresh_company_summary(summary)
+	var driver_name := LineEdit.new()
+	driver_name.text = "Conductor nuevo"
+	driver_name.placeholder_text = "Nombre del conductor"
+	layout.add_child(driver_name)
+	var hire := Button.new()
+	hire.text = "CONTRATAR CONDUCTOR  ($5,000)"
+	hire.pressed.connect(_company_hire_driver.bind(driver_name, summary))
+	layout.add_child(hire)
+	var garage := Button.new()
+	garage.text = "COMPRAR GARAJE EN PORTLAND  ($150,000)"
+	garage.pressed.connect(_company_buy_garage.bind(summary))
+	layout.add_child(garage)
+	var truck_buy := Button.new()
+	truck_buy.text = "COMPRAR LONG HAUL 6x4  ($78,000)"
+	truck_buy.pressed.connect(_company_buy_truck.bind(summary))
+	layout.add_child(truck_buy)
+	var close := Button.new()
+	close.text = "CERRAR"
+	close.pressed.connect(layer.queue_free)
+	layout.add_child(close)
+
+func _refresh_company_summary(label: Label) -> void:
+	var profile := ProfileManager.get_active_profile()
+	var summary := company_system.get_summary(profile)
+	label.text = "EMPRESA: %s\nSALDO: $%d\nGARAJES: %d   CAMIONES: %d   CONDUCTORES: %d\nNIVEL DE CONDUCTOR: %d   XP: %d" % [
+		str(profile.get("company_name", "Empresa")),
+		int(profile.get("money", GameData.money)),
+		int(summary.get("garages", 1)),
+		int(summary.get("trucks", 1)),
+		int(summary.get("drivers", 0)),
+		int(profile.get("level", 1)),
+		int(profile.get("experience", 0))
+	]
+
+func _apply_company_result(result: Dictionary, summary: Label) -> void:
+	if not bool(result.get("ok", false)):
+		summary.text = str(result.get("message", "No se pudo completar la operación."))
+		return
+	var updated: Dictionary = result.get("profile", {})
+	if not updated.is_empty():
+		ProfileManager.update_active_profile(updated)
+		GameData.money = int(updated.get("money", GameData.money))
+	_refresh_company_summary(summary)
+	freight_status.text = str(result.get("message", "Operación completada."))
+
+func _company_hire_driver(driver_name: LineEdit, summary: Label) -> void:
+	var profile := ProfileManager.get_active_profile()
+	_apply_company_result(company_system.hire_driver(profile, driver_name.text), summary)
+
+func _company_buy_garage(summary: Label) -> void:
+	var profile := ProfileManager.get_active_profile()
+	_apply_company_result(company_system.buy_garage(profile, "Portland"), summary)
+
+func _company_buy_truck(summary: Label) -> void:
+	var profile := ProfileManager.get_active_profile()
+	_apply_company_result(company_system.buy_truck(profile, "long_haul"), summary)
 
 func _show_profile_setup_if_needed() -> void:
 	if ProfileManager.has_profiles():
