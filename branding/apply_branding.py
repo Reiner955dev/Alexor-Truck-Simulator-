@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Apply Alexor's visual layer to the checked-out Amethyst Android submodule.
+
+Fail closed: if upstream layout anchors change, stop the build instead of
+silently producing a partially branded or broken launcher.
+"""
+from pathlib import Path
+
+ROOT = Path("upstream/Amethyst-Android/app_pojavlauncher/src/main")
+LAYOUTS = [
+    ROOT / "res/layout/fragment_launcher.xml",
+    ROOT / "res/layout-land/fragment_launcher.xml",
+]
+
+HEADER = """            <TextView
+                android:id="@+id/alexor_brand_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="22dp"
+                android:layout_marginTop="22dp"
+                android:layout_marginEnd="22dp"
+                android:text="ALEXOR  /  JAVA EDITION"
+                android:textColor="@color/alexor_text_primary"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.06"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <TextView
+                android:id="@+id/alexor_brand_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="22dp"
+                android:layout_marginTop="5dp"
+                android:layout_marginEnd="22dp"
+                android:text="TU MUNDO. TUS VERSIONES. TU AVENTURA."
+                android:textColor="@color/alexor_text_secondary"
+                android:textSize="11sp"
+                android:letterSpacing="0.10"
+                app:layout_constraintTop_toBottomOf="@id/alexor_brand_title" />
+"""
+
+for path in LAYOUTS:
+    text = path.read_text(encoding="utf-8")
+    if "alexor_brand_title" in text:
+        continue
+    anchor = '<com.kdt.mcgui.LauncherMenuButton\n'
+    if anchor not in text:
+        raise SystemExit(f"Expected launcher menu anchor missing: {path}")
+    text = text.replace(anchor, HEADER + "\n\t\t\t" + anchor, 1)
+    old = 'app:layout_constraintTop_toTopOf="parent"'
+    # Move the first menu item below the brand header, not the social divider.
+    pos = text.find('android:id="@+id/news_button"')
+    if pos < 0:
+        raise SystemExit(f"news_button missing: {path}")
+    tail = text[pos:]
+    idx = tail.find(old)
+    if idx < 0:
+        raise SystemExit(f"news_button top constraint missing: {path}")
+    tail = tail[:idx] + 'app:layout_constraintTop_toBottomOf="@id/alexor_brand_subtitle"' + tail[idx + len(old):]
+    text = text[:pos] + tail
+    path.write_text(text, encoding="utf-8")
+
+colors = ROOT / "res/values/colors.xml"
+ct = colors.read_text(encoding="utf-8")
+if "alexor_surface" not in ct:
+    ct = ct.replace("</resources>", """
+    <!-- Alexor premium launcher palette -->
+    <color name="alexor_surface">#171B27</color>
+    <color name="alexor_surface_pressed">#252D40</color>
+    <color name="alexor_border">#39445D</color>
+    <color name="alexor_accent">#8B7CFF</color>
+    <color name="alexor_text_primary">#F7F8FF</color>
+    <color name="alexor_text_secondary">#AAB3C8</color>
+</resources>""")
+    colors.write_text(ct, encoding="utf-8")
+
+styles = ROOT / "res/values/styles.xml"
+st = styles.read_text(encoding="utf-8")
+old = """    <style name="LauncherMenuButton.Universal" parent="LauncherMenuButton">
+        <item name="android:layout_height">@dimen/_66sdp</item>
+    </style>"""
+new = """    <style name="LauncherMenuButton.Universal" parent="LauncherMenuButton">
+        <item name="android:layout_height">@dimen/_66sdp</item>
+        <item name="android:background">@drawable/alexor_menu_card</item>
+        <item name="android:textColor">@color/alexor_text_primary</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>"""
+if old in st and "alexor_menu_card" not in st:
+    st = st.replace(old, new)
+    styles.write_text(st, encoding="utf-8")
+elif "alexor_menu_card" not in st:
+    raise SystemExit("LauncherMenuButton.Universal style anchor missing")
+
+print("Alexor visual layer applied to both launcher orientations.")
