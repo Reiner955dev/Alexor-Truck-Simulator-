@@ -76,7 +76,10 @@ for activity in (".TestStorageActivity", ".LauncherActivity"):
         raise SystemExit(f"Manifest activity not found: {activity}")
     tag = match.group(0)
     if "android:screenOrientation=" not in tag:
-        updated = tag[:-1] + '\n            android:screenOrientation="landscape">'
+        if tag.endswith("/>"):
+            updated = tag[:-2] + '\n            android:screenOrientation="landscape" />'
+        else:
+            updated = tag[:-1] + '\n            android:screenOrientation="landscape">'
         mt = mt[:match.start()] + updated + mt[match.end():]
 manifest.write_text(mt, encoding="utf-8")
 
