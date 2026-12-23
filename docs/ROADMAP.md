@@ -1,27 +1,47 @@
-# Hoja de ruta
+# Hoja de ruta de ALEXOR TRUCK SIMULATOR
 
-## Fase 1 — Prototipo jugable
+## Fase 1 — Prototipo de conducción
 - [x] Proyecto Godot y escena inicial.
-- [x] Camión provisional y tres cámaras.
-- [x] HUD básico y lógica inicial de aceleración/frenado.
-- [x] Controles táctiles básicos para Android.
-- [ ] Pruebas de ejecución en Godot (pendientes de ejecutar en CI/dispositivo).
+- [x] Camión provisional, ruedas visibles y tres cámaras.
+- [x] HUD y controles táctiles básicos.
+- [ ] Validación de física y ejecución headless.
 
-## Fase 2 — Conducción
-- [ ] Física avanzada con VehicleBody3D / VehicleWheel3D y validación de conducción.
-- [ ] Transmisión, frenado, dirección, suspensión y límites de velocidad.
-- [ ] Sonido de motor y ambiente.
+## Fase 2 — Conducción y vehículo
+- [x] Base VehicleBody3D / VehicleWheel3D.
+- [ ] Afinar transmisión, torque, frenado, dirección y suspensión mediante pruebas.
+- [ ] Sonidos de motor, neumáticos, aire y ambiente.
+- [ ] Daño, mantenimiento y desgaste.
 
 ## Fase 3 — Mundo de Estados Unidos
-- [ ] Carreteras, señalización, estaciones y áreas de descanso.
-- [ ] Mapa por regiones con carga optimizada.
-- [x] Spawner de tráfico provisional y sistema base de clima.
+- [x] Carretera procedural de prueba y señalización básica.
+- [x] Vegetación y tráfico provisional.
+- [ ] Ciudades, cruces, carreteras regionales y puntos de interés.
+- [ ] Estaciones de servicio, áreas de descanso, peajes y básculas.
+- [ ] Carga de regiones por sectores para rendimiento móvil.
 
-## Fase 4 — Progresión
-- [x] Catálogo base de camiones, sistema de economía y misiones de entrega.
-- [x] Combustible básico y guardado local JSON.\n- [ ] Mantenimiento.
+## Fase 4 — Fletes y mercancías
+- [x] Mercado inicial de tres contratos.
+- [x] Recogida automática al llegar al patio de carga.
+- [x] Carga visible provisional y entrega con recompensa.
+- [ ] Remolques articulados con acoplamiento/desacoplamiento físico.
+- [ ] Más tipos de carga, remolques compatibles y animaciones de carga.
+- [ ] Daño de mercancía, penalizaciones, multas y contratos especiales.
+- [ ] Empresas, progresión, garajes y economía dinámica.
 
-## Fase 5 — Android
-- [x] Controles táctiles básicos.\n- [ ] UI adaptable y pulido de interfaz.
-- Perfil de rendimiento para dispositivos modestos.
-- Exportación ARM64 APK y pruebas en dispositivo real.
+## Fase 5 — Simulación de carretera
+- [ ] GPS y navegación con rutas alternativas.
+- [ ] Normas de tráfico, semáforos, límites, multas y peajes.
+- [ ] Descanso y fatiga opcional del conductor.
+- [ ] Clima dinámico, lluvia, niebla y superficies variables.
+- [ ] IA de tráfico con adelantamientos y comportamiento por carril.
+
+## Fase 6 — Android y calidad
+- [x] Orientación horizontal y controles táctiles iniciales.
+- [ ] UI adaptable y ajustes gráficos.
+- [ ] Perfil de rendimiento para Android modestos.
+- [ ] Modelos finales, cabina interactiva, texturas y audio con licencias.
+- [ ] Exportación APK ARM64.
+- [ ] Pruebas en dispositivos Android reales y corrección de errores.
+
+## Criterio de finalización
+Una casilla solo se marca como terminada cuando el sistema está integrado y validado. Una APK no se considera lista hasta que se exporte correctamente y se pruebe en un dispositivo.
