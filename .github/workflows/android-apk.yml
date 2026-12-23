@@ -57,10 +57,17 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
-      - name: Import project and validate startup
+      - name: Import project, compile scripts and validate startup
+        shell: bash
         run: |
+          set -o pipefail
           godot --headless --editor --path . --quit
-          timeout 30s godot --headless --path . --quit-after 5
+          godot --headless --path . --script res://tests/validate_scripts.gd
+          timeout 30s godot --headless --path . --quit-after 5 2>&1 | tee godot-startup.log
+          if grep -E "SCRIPT ERROR:|ERROR:" godot-startup.log; then
+            echo "Godot emitted runtime errors."
+            exit 1
+          fi
 
       - name: Export ARM64 APK
         run: |
