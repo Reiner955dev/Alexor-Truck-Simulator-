@@ -4,6 +4,8 @@ const MAX_ENGINE_FORCE := 4200.0
 const MAX_BRAKE_FORCE := 85.0
 const MAX_STEER_ANGLE := 0.38
 const FUEL_RATE := 0.00018
+const FreightMarketScript = preload("res://scripts/systems/freight_market.gd")
+const CargoVisualsScript = preload("res://scripts/systems/cargo_visuals.gd")
 
 var truck: VehicleBody3D
 var wheels: Array[VehicleWheel3D] = []
@@ -12,6 +14,10 @@ var camera_mode := 0
 var fuel := 100.0
 var telemetry: Label
 var speed_kmh := 0.0
+var freight = FreightMarketScript.new()
+var cargo_visuals: Node3D
+var freight_label: Label
+var freight_status: Label
 
 func _ready() -> void:
 	_setup_input_actions()
@@ -49,6 +55,7 @@ func _physics_process(delta: float) -> void:
 	fuel = maxf(0.0, fuel - throttle * FUEL_RATE * speed_mps * delta)
 	GameData.fuel = fuel
 	_update_hud()
+	_update_freight_progress()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C:
@@ -171,6 +178,8 @@ func _create_truck() -> void:
 	white.albedo_color = Color(0.82, 0.84, 0.86)
 	trailer.material_override = white
 	truck.add_child(trailer)
+	cargo_visuals = CargoVisualsScript.new()
+	trailer.add_child(cargo_visuals)
 	_add_front_lights()
 	_add_mirrors()
 
@@ -291,6 +300,29 @@ func _create_hud() -> void:
 	hint.position = Vector2(24, 62)
 	hint.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(hint)
+	freight_label = Label.new()
+	freight_label.position = Vector2(24, 104)
+	freight_label.add_theme_font_size_override("font_size", 20)
+	freight_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.66))
+	layer.add_child(freight_label)
+	freight_status = Label.new()
+	freight_status.position = Vector2(24, 136)
+	freight_status.add_theme_font_size_override("font_size", 18)
+	freight_status.add_theme_color_override("font_color", Color.WHITE)
+	layer.add_child(freight_status)
+	var next_job := Button.new()
+	next_job.text = "OTRA OFERTA"
+	next_job.position = Vector2(24, 180)
+	next_job.size = Vector2(180, 58)
+	next_job.pressed.connect(_on_next_freight)
+	layer.add_child(next_job)
+	var accept_job := Button.new()
+	accept_job.text = "ACEPTAR CONTRATO"
+	accept_job.position = Vector2(216, 180)
+	accept_job.size = Vector2(220, 58)
+	accept_job.pressed.connect(_on_accept_freight)
+	layer.add_child(accept_job)
+	_refresh_freight_ui()
 	_make_drive_button(layer, "◀", "steer_left", Vector2(30, 520), Vector2(115, 95))
 	_make_drive_button(layer, "▶", "steer_right", Vector2(155, 520), Vector2(115, 95))
 	_make_drive_button(layer, "FRENAR", "brake", Vector2(680, 520), Vector2(150, 95))
@@ -311,6 +343,52 @@ func _make_drive_button(layer: CanvasLayer, caption: String, action_name: String
 	button.button_down.connect(func(): Input.action_press(action_name))
 	button.button_up.connect(func(): Input.action_release(action_name))
 	layer.add_child(button)
+
+func _on_next_freight() -> void:
+	if freight.active:
+		freight_status.text = "Termina el contrato actual antes de elegir otro."
+		return
+	freight.next_offer()
+	_refresh_freight_ui()
+
+func _on_accept_freight() -> void:
+	if not freight.accept_offer():
+		return
+	freight_status.text = "CONTRATO ACEPTADO: conduce al patio de recogida."
+	_refresh_freight_ui()
+
+func _refresh_freight_ui() -> void:
+	if not is_instance_valid(freight_label):
+		return
+	var offer: Dictionary = freight.current_offer if freight.active else freight.get_offer()
+	var reward := roundi((650.0 + float(offer.get("distance_km", 0.0)) * 2.1) * float(offer.get("multiplier", 1.0)))
+	freight_label.text = "%s | %s -> %s | PAGO: $%d" % [str(offer.get("cargo", "Carga")), str(offer.get("origin", "")), str(offer.get("destination", "")), reward]
+	if freight.active:
+		freight_status.text = "ESTADO: CARGA A BORDO" if freight.cargo_loaded else "ESTADO: DIRÍGETE A RECOGER LA CARGA"
+	else:
+		freight_status.text = "MERCADO DE CARGAS: acepta un contrato para comenzar."
+
+func _update_freight_progress() -> void:
+	if not freight.active or truck == null:
+		return
+	var offer: Dictionary = freight.current_offer
+	var truck_xz := Vector2(truck.global_position.x, truck.global_position.z)
+	if not freight.cargo_loaded:
+		var pickup := Vector2(0.0, float(offer.get("pickup_z", -65.0)))
+		if truck_xz.distance_to(pickup) < 13.0:
+			if freight.mark_loaded():
+				cargo_visuals.load_cargo(offer)
+				freight_status.text = "CARGA RECOGIDA: continúa hasta el destino."
+				_refresh_freight_ui()
+	else:
+		var destination := Vector2(0.0, float(offer.get("delivery_z", -420.0)))
+		if truck_xz.distance_to(destination) < 16.0 and speed_kmh < 8.0:
+			var reward := freight.calculate_reward(0.0)
+			GameData.earn(reward)
+			cargo_visuals.clear_cargo()
+			freight.finish()
+			freight_status.text = "ENTREGA COMPLETADA: recibiste $%d." % reward
+			_refresh_freight_ui()
 
 func _update_hud() -> void:
 	if is_instance_valid(telemetry):
