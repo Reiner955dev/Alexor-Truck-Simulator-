@@ -20,5 +20,7 @@ jobs:
         run: godot --version
       - name: Import project resources
         run: godot --headless --editor --path . --quit
+      - name: Fail on GDScript parse errors
+        run: godot --headless --path . --script res://tests/validate_scripts.gd
       - name: Run headless project startup
         run: timeout 30s godot --headless --path . --quit-after 5
