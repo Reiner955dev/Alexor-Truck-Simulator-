@@ -671,6 +671,16 @@ func _on_cloud_operation_completed(kind: String, success: bool, data: Dictionary
 		var cloud_profile: Dictionary = data.get("profile", {})
 		var local_id := str(cloud_profile.get("local_profile_id", ""))
 		if not local_id.is_empty():
+			GameData.money = int(cloud_profile.get("money", GameData.money))
+			fuel = float(cloud_profile.get("fuel_level", GameData.fuel))
+			GameData.fuel = fuel
+			ProfileManager.update_active_profile({
+				"money": GameData.money,
+				"fuel": fuel,
+				"xp": int(cloud_profile.get("xp", 0)),
+				"experience": int(cloud_profile.get("xp", 0)),
+				"level": int(cloud_profile.get("level", 1))
+			})
 			CloudBackend.load_cloud_game(local_id)
 	elif kind == "load":
 		if bool(data.get("found", false)):
