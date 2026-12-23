@@ -61,7 +61,13 @@ for path in LAYOUTS:
     text = text[:pos] + tail
     path.write_text(text, encoding="utf-8")
 
-# Install the custom ripple drawable into Android resources.\ndrawable_src = Path("branding/alexor_menu_card.xml")\ndrawable_dir = ROOT / "res/drawable"\ndrawable_dir.mkdir(parents=True, exist_ok=True)\n(drawable_dir / "alexor_menu_card.xml").write_text(drawable_src.read_text(encoding="utf-8"), encoding="utf-8")\n\ncolors = ROOT / "res/values/colors.xml"
+# Install the custom ripple drawable into Android resources.
+drawable_src = Path("branding/alexor_menu_card.xml")
+drawable_dir = ROOT / "res/drawable"
+drawable_dir.mkdir(parents=True, exist_ok=True)
+(drawable_dir / "alexor_menu_card.xml").write_text(drawable_src.read_text(encoding="utf-8"), encoding="utf-8")
+
+colors = ROOT / "res/values/colors.xml"
 ct = colors.read_text(encoding="utf-8")
 if "alexor_surface" not in ct:
     ct = ct.replace("</resources>", """
