@@ -18,6 +18,8 @@ var freight = FreightMarketScript.new()
 var cargo_visuals: Node3D
 var freight_label: Label
 var freight_status: Label
+var pickup_marker: MeshInstance3D
+var delivery_marker: MeshInstance3D
 
 func _ready() -> void:
 	_setup_input_actions()
@@ -26,6 +28,7 @@ func _ready() -> void:
 	_create_road()
 	var roadside := preload("res://scripts/systems/roadside_generator.gd").new()
 	add_child(roadside)
+	_create_freight_markers()
 	var traffic := preload("res://scripts/systems/traffic_spawner.gd").new()
 	traffic.vehicle_count = 6
 	traffic.road_width = 16.0
@@ -130,6 +133,29 @@ func _create_road() -> void:
 		dash_mat.albedo_color = Color(0.92, 0.92, 0.88)
 		dash.material_override = dash_mat
 		add_child(dash)
+
+func _create_freight_markers() -> void:
+	pickup_marker = _make_route_marker(Color(0.2, 0.9, 0.45))
+	delivery_marker = _make_route_marker(Color(0.2, 0.65, 1.0))
+	add_child(pickup_marker)
+	add_child(delivery_marker)
+	delivery_marker.visible = false
+
+func _make_route_marker(tint: Color) -> MeshInstance3D:
+	var marker := MeshInstance3D.new()
+	var beacon := CylinderMesh.new()
+	beacon.top_radius = 0.65
+	beacon.bottom_radius = 0.65
+	beacon.height = 5.0
+	marker.mesh = beacon
+	marker.position = Vector3(0.0, 2.5, 0.0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.emission_enabled = true
+	material.emission = tint
+	material.emission_energy_multiplier = 0.75
+	marker.material_override = material
+	return marker
 
 func _create_truck() -> void:
 	truck = VehicleBody3D.new()
@@ -363,6 +389,12 @@ func _refresh_freight_ui() -> void:
 	var offer: Dictionary = freight.current_offer if freight.active else freight.get_offer()
 	var reward := roundi((650.0 + float(offer.get("distance_km", 0.0)) * 2.1) * float(offer.get("multiplier", 1.0)))
 	freight_label.text = "%s | %s -> %s | PAGO: $%d" % [str(offer.get("cargo", "Carga")), str(offer.get("origin", "")), str(offer.get("destination", "")), reward]
+	if is_instance_valid(pickup_marker):
+		pickup_marker.visible = not freight.active or not freight.cargo_loaded
+		pickup_marker.position.z = float(offer.get("pickup_z", -65.0))
+	if is_instance_valid(delivery_marker):
+		delivery_marker.visible = freight.active and freight.cargo_loaded
+		delivery_marker.position.z = float(offer.get("delivery_z", -420.0))
 	if freight.active:
 		freight_status.text = "ESTADO: CARGA A BORDO" if freight.cargo_loaded else "ESTADO: DIRÍGETE A RECOGER LA CARGA"
 	else:
