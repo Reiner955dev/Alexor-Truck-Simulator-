@@ -41,7 +41,8 @@ func _add_multimesh(mesh: Mesh, material: Material, transforms: Array, node_name
 			var fallback_instance := MeshInstance3D.new()
 			fallback_instance.name = "%s_%d" % [node_name, index]
 			fallback_instance.mesh = mesh
-			fallback_instance.transform = transforms[index]
+			var fallback_transform: Transform3D = transforms[index]
+			fallback_instance.transform = fallback_transform
 			fallback_instance.material_override = material
 			add_child(fallback_instance)
 		return
