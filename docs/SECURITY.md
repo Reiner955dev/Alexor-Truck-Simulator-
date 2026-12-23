@@ -1,52 +1,39 @@
 # ALEXOR TRUCK SIMULATOR — Security baseline
 
-## Current Supabase project
-- Project: `alexor-truck-simulator`
-- Project ref: `ftqbpbqqqyquyufecvpu`
-- Region: `us-east-1`
+## Supabase protections deployed
+- RLS enabled on all player data tables.
+- Anonymous access to player tables revoked.
+- Authenticated clients have read-only table grants; client-side writes are revoked.
+- Per-user request limiting uses a private table and service-role-only RPC.
+- Edge Functions `game-save` and `game-economy` are deployed with JWT verification enabled.
+- Service-role credentials exist only in Edge Function environment variables, never in the Android client.
+- Transaction ledger uses unique request IDs and profile-scoped transaction locks to prevent duplicate spending/rewards.
+- Purchases, hiring, garage acquisition, refueling and delivery rewards are processed in server-side SQL transactions.
+- Delivery contracts are created server-side; rewards and XP are calculated server-side, with a 90-second minimum duration and six-hour expiry.
+- Cloud save payloads have strict allowlists and size limits. Wallet, XP, level and purchases are excluded from client-submitted save data.
 
-## Applied protections
-- Row Level Security enabled on all five player tables.
-- Anonymous table access revoked.
-- Direct authenticated INSERT/UPDATE/DELETE privileges revoked on player tables.
-- Per-user RLS policies retained; child records are additionally checked against the owner's profile.
-- Foreign-key indexes added.
-- Private per-user rate-limit counter with a service-role-only RPC.
-- Edge Function `game-save` deployed with JWT verification enabled.
-- The function verifies the user session, checks profile ownership, limits requests to 60 per user per minute, restricts save payload keys and size, and never accepts money, XP, level, fuel, inventory or purchase values as authoritative save fields.
+## Godot client branch
+- `CloudBackend` is an autoload using only the Supabase publishable key.
+- Login/signup, cloud profile creation, cloud save/load and online economy calls are wired in `security/server-save-gateway`.
+- Access tokens are held in memory only; players must sign in again after restarting the app. No password or service-role key is saved.
+- Cloud saves currently include truck selection, camera mode, a starter route marker and UI language; complete vehicle physics and full route progress are not yet synchronized.
+- Online purchases and delivery rewards use the server. Offline mode remains local and can be modified on a modified device; offline currency must not be trusted for competitive leaderboards.
 
-## Edge Function contract
-POST `/functions/v1/game-save` with a valid Supabase access token in `Authorization: Bearer <access_token>`.
+## Anti-cheat boundary
+The 90-second server mission timer and idempotency checks deter trivial replay/instant reward abuse but do not prove that the physical route was driven. A modified single-player client can wait and request completion. Before public competitive leaderboards or multiplayer economy, add server-validated telemetry, replay/consistency checks, anomaly review and account enforcement. No client-only anti-cheat can guarantee prevention.
 
-Actions:
-- `create_profile`: creates/returns a cloud profile for the authenticated user.
-- `save`: saves only `truck_state`, `settings`, `route_state`, `playtime_seconds`, and `ui_preferences`.
-- `load`: loads the authenticated user's save for a profile they own.
+## Owner account hardening
+1. Enable MFA/passkeys on Supabase and GitHub owner accounts.
+2. Use unique passwords and review sessions and organization members.
+3. Keep repository visibility intentional; never commit tokens, passwords, signing keys or service-role credentials.
+4. Enable backups and test a restore before launch.
+5. Configure email verification and abuse protection before public signup.
+6. Monitor Auth, Edge Function, database and rate-limit errors.
+7. Avoid IP allowlists for mobile clients; mobile IPs change frequently.
 
-The function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY` only in the Edge Function environment. NEVER copy it into Godot, Android resources, GitHub, logs, screenshots, or client configuration.
-
-## Important limitations
-- The Godot client is not yet wired to Supabase Auth or this function.
-- The game's current money/XP/economy logic is still client-side. Do not treat local currency, XP, delivery rewards, vehicle purchases, or company operations as cheat-proof or authoritative until moved to validated server-side transactions.
-- Local files can be edited on a rooted or instrumented device. Cloud saves are not anti-cheat by themselves.
-- No security control can guarantee that a database will never be breached.
-
-## Account-owner hardening checklist
-1. Enable MFA/passkeys on the Supabase owner account and GitHub account.
-2. Use unique passwords and review active sessions periodically.
-3. Keep GitHub repository private if source visibility is not intended; never commit secrets.
-4. Review Supabase project members and remove unknown users.
-5. Keep database backups enabled and periodically test restore.
-6. Configure production Auth providers, email verification, and abuse protections before public launch.
-7. Add monitoring/alerts for unusual Auth activity, Edge Function errors, and database usage.
-8. Do not enable broad IP allowlists until the production server/network topology is known; Android players have changing IP addresses.
-
-## Deployment and verification
-The Supabase Edge Function is deployed separately. The source copy in this repository is for reproducible review and future deployments. Test with:
-- no Authorization header -> 401
-- invalid/expired token -> 401
-- unsupported method -> 405
-- save with another user's profile -> 404
-- save payload containing money/XP/level -> 400
-- oversized save -> 413
-- excessive requests -> 429
+## Validation still required
+- Run Godot 4.3 import/headless validation and Android export on this branch.
+- Test signup/sign-in with email confirmation enabled and disabled.
+- Test cross-account access, invalid JWTs, replayed request IDs, insufficient funds, duplicate purchases, mission-too-fast, expired missions and rate limits.
+- Test the APK on a physical Android device, including pause/resume and network loss.
+- Configure and verify Supabase backup/restore and owner MFA manually.
