@@ -582,13 +582,19 @@ func _on_service_stop() -> void:
 		return
 	var quantity := 100.0 - fuel
 	if quantity > 0.1:
-		if not GameData.refuel(quantity, 1.2):
-			freight_status.text = "SALDO INSUFICIENTE PARA REPOSTAR."
-			return
-		fuel = GameData.fuel
+		if CloudBackend.is_authenticated():
+			pending_cloud_economy_action = "refuel"
+			CloudBackend.request_economy_action(str(ProfileManager.get_active_profile().get("id", "")), "refuel", {"liters": quantity}, _make_request_uuid())
+			freight_status.text = "REPOSTAJE ENVIADO AL SERVIDOR..."
+		else:
+			if not GameData.refuel(quantity, 1.2):
+				freight_status.text = "SALDO INSUFICIENTE PARA REPOSTAR."
+				return
+			fuel = GameData.fuel
 	driver_fatigue = 0.0
 	ProfileManager.update_active_profile({"fuel": fuel, "money": GameData.money})
-	freight_status.text = "SERVICIO COMPLETADO: combustible revisado y descanso realizado."
+	if quantity <= 0.1:
+		freight_status.text = "DESCANSO COMPLETADO."
 	_update_hud()
 
 func _open_account_panel() -> void:
@@ -678,6 +684,7 @@ func _on_cloud_operation_completed(kind: String, success: bool, data: Dictionary
 			changes["company"] = data["company"]
 		if action == "complete_delivery":
 			changes["xp"] = int(data.get("xp", 0))
+			changes["experience"] = int(data.get("xp", 0))
 			changes["level"] = int(data.get("level", 1))
 			cloud_mission_id = ""
 			cloud_delivery_submitted = false
@@ -693,8 +700,9 @@ func _on_cloud_operation_completed(kind: String, success: bool, data: Dictionary
 		else:
 			freight_status.text = "OPERACIÓN VALIDADA POR EL SERVIDOR."
 		if action == "refuel":
-			fuel = minf(100.0, fuel + float(data.get("liters", 0.0)))
+			fuel = float(data.get("fuel_level", fuel))
 			GameData.fuel = fuel
+			changes["fuel"] = fuel
 		ProfileManager.update_active_profile(changes)
 		GameData.money = int(data.get("balance", GameData.money))
 		_update_profile_banner()
