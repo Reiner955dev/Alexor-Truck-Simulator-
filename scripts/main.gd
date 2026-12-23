@@ -22,6 +22,7 @@ var freight_status: Label
 var pickup_marker: MeshInstance3D
 var delivery_marker: MeshInstance3D
 var world_map: Node
+var profile_banner: Label
 
 func _ready() -> void:
 	_setup_input_actions()
@@ -40,6 +41,8 @@ func _ready() -> void:
 	_create_cameras()
 	_create_hud()
 	_set_camera(0)
+	_show_profile_setup_if_needed()
+	Engine.max_fps = 60
 
 func _physics_process(delta: float) -> void:
 	if truck == null:
@@ -357,30 +360,36 @@ func _create_hud() -> void:
 	telemetry.add_theme_font_size_override("font_size", 25)
 	telemetry.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(telemetry)
+	profile_banner = Label.new()
+	profile_banner.position = Vector2(24, 92)
+	profile_banner.add_theme_font_size_override("font_size", 18)
+	profile_banner.add_theme_color_override("font_color", Color(0.78, 0.9, 1.0))
+	layer.add_child(profile_banner)
+	_update_profile_banner()
 	var hint := Label.new()
 	hint.text = "W/↑ acelerar   S/↓ frenar   A-D girar   C cámaras"
 	hint.position = Vector2(24, 62)
 	hint.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(hint)
 	freight_label = Label.new()
-	freight_label.position = Vector2(24, 104)
+	freight_label.position = Vector2(24, 128)
 	freight_label.add_theme_font_size_override("font_size", 20)
 	freight_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.66))
 	layer.add_child(freight_label)
 	freight_status = Label.new()
-	freight_status.position = Vector2(24, 136)
+	freight_status.position = Vector2(24, 160)
 	freight_status.add_theme_font_size_override("font_size", 18)
 	freight_status.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(freight_status)
 	var next_job := Button.new()
 	next_job.text = "OTRA OFERTA"
-	next_job.position = Vector2(24, 180)
+	next_job.position = Vector2(24, 204)
 	next_job.size = Vector2(180, 58)
 	next_job.pressed.connect(_on_next_freight)
 	layer.add_child(next_job)
 	var accept_job := Button.new()
 	accept_job.text = "ACEPTAR CONTRATO"
-	accept_job.position = Vector2(216, 180)
+	accept_job.position = Vector2(216, 204)
 	accept_job.size = Vector2(220, 58)
 	accept_job.pressed.connect(_on_accept_freight)
 	layer.add_child(accept_job)
@@ -463,6 +472,151 @@ func _update_hud() -> void:
 	if is_instance_valid(telemetry):
 		telemetry.text = "ALEXOR TRUCK SIMULATOR   %03d km/h   COMBUSTIBLE %d%%" % [roundi(speed_kmh), roundi(fuel)]
 
+func _show_profile_setup_if_needed() -> void:
+	if ProfileManager.has_profiles():
+		var active := ProfileManager.get_active_profile()
+		if active.is_empty():
+			var first_id := str(ProfileManager.profiles[0].get("id", ""))
+			ProfileManager.set_active_profile(first_id)
+		_apply_active_profile()
+		return
+	_create_profile_setup()
+
+func _create_profile_setup() -> void:
+	if get_node_or_null("ProfileSetupLayer") != null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "ProfileSetupLayer"
+	layer.layer = 20
+	add_child(layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.025, 0.04, 0.88)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(shade)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-235, -300)
+	panel.custom_minimum_size = Vector2(470, 600)
+	layer.add_child(panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "ALEXOR  |  NUEVA CARRERA"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 25)
+	layout.add_child(heading)
+	var intro := Label.new()
+	intro.text = "Crea el perfil de tu conductor y tu empresa."
+	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(intro)
+	var existing := OptionButton.new()
+	existing.name = "ExistingProfiles"
+	existing.add_item("Crear un perfil nuevo")
+	for profile in ProfileManager.profiles:
+		existing.add_item("%s — %s" % [str(profile.get("driver_name", "Conductor")), str(profile.get("company_name", "Empresa"))])
+		existing.set_item_metadata(existing.item_count - 1, str(profile.get("id", "")))
+	layout.add_child(existing)
+	var driver_name := LineEdit.new()
+	driver_name.placeholder_text = "Nombre del conductor"
+	driver_name.text = "Alexor Driver"
+	layout.add_child(driver_name)
+	var gender := OptionButton.new()
+	gender.add_item("Hombre")
+	gender.add_item("Mujer")
+	gender.add_item("Sin especificar")
+	layout.add_child(_labeled_control("Personaje", gender))
+	var avatar := OptionButton.new()
+	for avatar_name in ["Clásico", "Ruta", "Urbano", "Montaña", "Profesional", "Aventura"]:
+		avatar.add_item(avatar_name)
+	layout.add_child(_labeled_control("Avatar", avatar))
+	var company := LineEdit.new()
+	company.placeholder_text = "Nombre de la empresa"
+	company.text = "Alexor Transport"
+	layout.add_child(company)
+	var logo := OptionButton.new()
+	for logo_name in ["ALEXOR", "Águila", "Estrella", "Montaña", "Rayo"]:
+		logo.add_item(logo_name)
+	layout.add_child(_labeled_control("Logotipo", logo))
+	var truck_choice := OptionButton.new()
+	truck_choice.add_item("Alexor Day Cab")
+	truck_choice.add_item("Long Haul 6x4")
+	truck_choice.add_item("Heavy Duty")
+	layout.add_child(_labeled_control("Camión preferido", truck_choice))
+	var enter := Button.new()
+	enter.text = "ENTRAR CON PERFIL SELECCIONADO"
+	enter.custom_minimum_size = Vector2(0, 48)
+	enter.pressed.connect(_on_profile_selected.bind(existing, layer))
+	layout.add_child(enter)
+	var create := Button.new()
+	create.text = "CREAR NUEVO PERFIL"
+	create.custom_minimum_size = Vector2(0, 48)
+	create.pressed.connect(_on_profile_create.bind(driver_name, gender, avatar, company, logo, truck_choice, layer))
+	layout.add_child(create)
+	if truck != null:
+		truck.freeze = true
+
+func _labeled_control(caption: String, control: Control) -> Control:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = caption
+	label.custom_minimum_size.x = 125
+	row.add_child(label)
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(control)
+	return row
+
+func _on_profile_selected(existing: OptionButton, layer: CanvasLayer) -> void:
+	var index := existing.selected
+	if index <= 0:
+		return
+	var profile_id := str(existing.get_item_metadata(index))
+	if ProfileManager.set_active_profile(profile_id):
+		_apply_active_profile()
+		layer.queue_free()
+		if truck != null:
+			truck.freeze = false
+
+func _on_profile_create(driver_name: LineEdit, gender: OptionButton, avatar: OptionButton, company: LineEdit, logo: OptionButton, truck_choice: OptionButton, layer: CanvasLayer) -> void:
+	var truck_ids := ["alexor_daycab", "long_haul", "heavy_duty"]
+	var gender_values := ["Hombre", "Mujer", "Sin especificar"]
+	var profile := ProfileManager.create_profile(
+		driver_name.text,
+		gender_values[gender.selected],
+		avatar.selected,
+		company.text,
+		logo.get_item_text(logo.selected),
+		truck_ids[truck_choice.selected]
+	)
+	if profile.is_empty():
+		driver_name.placeholder_text = "Escribe un nombre válido"
+		company.placeholder_text = "Escribe el nombre de la empresa"
+		return
+	_apply_active_profile()
+	layer.queue_free()
+	if truck != null:
+		truck.freeze = false
+
+func _apply_active_profile() -> void:
+	var profile := ProfileManager.get_active_profile()
+	if profile.is_empty():
+		return
+	GameData.money = int(profile.get("money", GameData.money))
+	GameData.fuel = float(profile.get("fuel", GameData.fuel))
+	GameData.odometer_km = float(profile.get("odometer_km", GameData.odometer_km))
+	GameData.selected_truck = str(profile.get("truck_id", GameData.selected_truck))
+	fuel = GameData.fuel
+	_update_profile_banner()
+
+func _update_profile_banner() -> void:
+	if not is_instance_valid(profile_banner):
+		return
+	var profile := ProfileManager.get_active_profile()
+	if profile.is_empty():
+		profile_banner.text = "PERFIL: sin seleccionar"
+	else:
+		profile_banner.text = "%s  |  %s  |  NIVEL %d" % [str(profile.get("driver_name", "Conductor")), str(profile.get("company_name", "Empresa")), int(profile.get("level", 1))]
+
 func _load_progress() -> void:
 	var saved := SaveManager.load_game()
 	if not saved.is_empty():
@@ -473,6 +627,12 @@ func _load_progress() -> void:
 
 func _save_progress() -> void:
 	GameData.fuel = fuel
+	ProfileManager.update_active_profile({
+		"money": GameData.money,
+		"fuel": GameData.fuel,
+		"odometer_km": GameData.odometer_km,
+		"truck_id": GameData.selected_truck
+	})
 	SaveManager.save_game({
 		"money": GameData.money,
 		"fuel": GameData.fuel,
