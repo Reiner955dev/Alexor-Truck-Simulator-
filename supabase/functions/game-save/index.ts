@@ -89,10 +89,19 @@ Deno.serve(async (req: Request) => {
     if (!textField(localId, 64) || !/^[a-zA-Z0-9_-]+$/.test(localId)
       || !textField(driver, 40) || !textField(company, 60)
       || !["Hombre", "Mujer", "Sin especificar"].includes(String(gender))
-      || !textField(truck, 40)) return respond(400, { error: "invalid_profile_fields" });
+      || truck !== "alexor_daycab") return respond(400, { error: "invalid_profile_fields" });
+    const { data: existingProfile, error: existingError } = await admin.from("player_profiles")
+      .select("id").eq("user_id", session.user.id).eq("local_profile_id", localId).maybeSingle();
+    if (existingError) return respond(503, { error: "profile_lookup_failed" });
+    if (!existingProfile) {
+      const { count, error: countError } = await admin.from("player_profiles")
+        .select("id", { count: "exact", head: true }).eq("user_id", session.user.id);
+      if (countError) return respond(503, { error: "profile_limit_check_failed" });
+      if ((count ?? 0) >= 3) return respond(409, { error: "profile_limit_reached" });
+    }
     const { data, error } = await admin.from("player_profiles").upsert({
       user_id: session.user.id, local_profile_id: localId, driver_name: driver.trim(),
-      gender, company_name: company.trim(), preferred_truck: truck,
+      gender, company_name: company.trim(), preferred_truck: "alexor_daycab",
     }, { onConflict: "user_id,local_profile_id" })
       .select("id,local_profile_id,driver_name,gender,company_name,preferred_truck,level,xp,money,fuel_level,created_at").single();
     if (error) return respond(400, { error: "profile_save_failed" });
@@ -109,6 +118,15 @@ Deno.serve(async (req: Request) => {
     const { data: profile, error: profileError } = await admin.from("player_profiles")
       .select("id").eq("id", profileId).eq("user_id", session.user.id).maybeSingle();
     if (profileError || !profile) return respond(404, { error: "profile_not_found" });
+
+    const truckId = isObject(save.truck_state) ? save.truck_state.truck_id : undefined;
+    if (typeof truckId === "string" && truckId !== "alexor_daycab") {
+      const { data: ownedTruck, error: truckError } = await admin.from("player_vehicles")
+        .select("vehicle_key").eq("user_id", session.user.id)
+        .eq("profile_id", profileId).eq("vehicle_key", truckId).maybeSingle();
+      if (truckError) return respond(503, { error: "vehicle_ownership_check_failed" });
+      if (!ownedTruck) return respond(403, { error: "truck_not_owned" });
+    }
     const { error } = await admin.from("player_saves").upsert({
       user_id: session.user.id, profile_id: profileId, save_slot: "main",
       save_data: save, save_version: 1, updated_at: new Date().toISOString(),
