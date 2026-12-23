@@ -31,7 +31,7 @@ func _make_material(tint: Color, roughness: float = 0.9) -> StandardMaterial3D:
 	material.roughness = roughness
 	return material
 
-func _add_multimesh(mesh: Mesh, material: Material, transforms: Array[Transform3D], node_name: String) -> void:
+func _add_multimesh(mesh: Mesh, material: Material, transforms: Array, node_name: String) -> void:
 	if transforms.is_empty():
 		return
 	var batch := MultiMesh.new()
@@ -39,7 +39,8 @@ func _add_multimesh(mesh: Mesh, material: Material, transforms: Array[Transform3
 	batch.mesh = mesh
 	batch.instance_count = transforms.size()
 	for index in range(transforms.size()):
-		batch.set_instance_transform(index, transforms[index])
+		var instance_transform: Transform3D = transforms[index]
+		batch.set_instance_transform(index, instance_transform)
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.multimesh = batch
