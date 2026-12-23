@@ -2,7 +2,7 @@ name: Android APK build
 
 on:
   push:
-    branches: [main, security/server-save-gateway]
+    branches: [main, security/server-save-gateway, release/v0.1.0]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -83,7 +83,7 @@ jobs:
           retention-days: 14
 
       - name: Publish APK to GitHub Releases
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/release/v0.1.0'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.0-build-${{ github.run_number }}
