@@ -17,8 +17,9 @@ func load_cargo(offer: Dictionary) -> void:
 		crate.mesh = mesh
 		crate.material_override = material
 		var column := i % 2
-		var row := i / 2
-		crate.position = Vector3(-0.52 + float(column) * 1.04, 1.82 + float(row) * 0.74, -2.1 + float(row) * 1.65)
+		var row := (i / 2) % 2
+		var level := i / 4
+		crate.position = Vector3(-0.52 + float(column) * 1.04, 1.82 + float(level) * 0.74, -1.6 + float(row) * 1.7)
 		add_child(crate)
 		cargo_nodes.append(crate)
 
