@@ -208,22 +208,146 @@ private fun ExploreScreen() {
 
 @Composable
 private fun CreateScreen() {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Crear publicación", color = ArcadeText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text("Comparte algo de tu mundo gamer.", color = ArcadeMuted, fontSize = 14.sp)
-        FeatureCard("▣", "Vídeo o clip", "Publica momentos de tus partidas en formato vertical.")
-        FeatureCard("▧", "Imagen", "Comparte capturas, diseños y novedades de tus juegos.")
-        FeatureCard("✎", "Publicación", "Escribe una actualización para tu comunidad.")
-        Surface(color = ArcadeSurface, shape = RoundedCornerShape(14.dp)) {
-            Text(
-                "La subida de archivos se habilitará al conectar el almacenamiento seguro y tu cuenta.",
-                color = ArcadeMuted,
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
-                modifier = Modifier.padding(14.dp)
-            )
-        }
+    var selectedTool by remember { mutableStateOf("Cámara") }
+    var selectedEffect by remember { mutableStateOf("Normal") }
+    var selectedMedia by remember { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri ->
+        selectedMedia = uri?.toString()
+        if (uri != null) selectedTool = "Galería"
     }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text("Crear", color = ArcadeText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text("Captura y comparte tu momento gamer", color = ArcadeMuted, fontSize = 12.sp)
+            }
+            Surface(color = ArcadeSurfaceAlt, shape = RoundedCornerShape(50)) {
+                Text("Borradores", color = ArcadeCyan, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("Cámara", "Galería", "Efectos").forEach { tool ->
+                val active = selectedTool == tool
+                Surface(
+                    color = if (active) ArcadeCyan.copy(alpha = 0.16f) else ArcadeSurface,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f).clickable {
+                        selectedTool = tool
+                        if (tool == "Galería") launcher.launch("video/*")
+                    }
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 11.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            when (tool) { "Cámara" -> "◎"; "Galería" -> "▧"; else -> "✦" },
+                            color = if (active) ArcadeCyan else ArcadeMuted,
+                            fontSize = 20.sp
+                        )
+                        Text(tool, color = if (active) ArcadeText else ArcadeMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+
+        if (selectedTool == "Efectos") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Elige un estilo", color = ArcadeText, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("Normal", "Gaming", "Neón", "Vintage").forEach { effect ->
+                        Surface(
+                            color = if (selectedEffect == effect) ArcadeCyan.copy(alpha = 0.18f) else ArcadeSurface,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).clickable { selectedEffect = effect }
+                        ) {
+                            Text(effect, color = if (selectedEffect == effect) ArcadeCyan else ArcadeMuted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                }
+                Text("Los efectos visuales se aplicarán al editor cuando conectemos el procesamiento multimedia.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp)
+            }
+        }
+
+        Box(
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Color(0xFF050817), RoundedCornerShape(22.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selectedMedia != null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("✓", color = ArcadeCyan, fontSize = 38.sp)
+                    Text("Contenido seleccionado", color = ArcadeText, fontWeight = FontWeight.Bold)
+                    Text("Listo para continuar al editor", color = ArcadeMuted, fontSize = 12.sp)
+                    TextButtonLike("Cambiar archivo") { launcher.launch("video/*") }
+                }
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(
+                        modifier = Modifier.size(76.dp).background(ArcadeSurfaceAlt, RoundedCornerShape(24.dp)),
+                        contentAlignment = Alignment.Center
+                    ) { Text("◎", color = ArcadeCyan, fontSize = 38.sp) }
+                    Text("Vista de cámara", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("La cámara en directo y la grabación se activarán en el siguiente bloque.", color = ArcadeMuted, fontSize = 12.sp, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 28.dp))
+                }
+            }
+            Surface(
+                color = Color.Black.copy(alpha = 0.48f),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
+            ) {
+                Text("●  SOCIAL ARCADE CAMERA", color = ArcadeText, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { launcher.launch("image/*") }) {
+                Text("▧", color = ArcadeCyan, fontSize = 23.sp)
+                Text("Fotos", color = ArcadeMuted, fontSize = 10.sp)
+            }
+            Box(
+                modifier = Modifier.size(68.dp).background(ArcadeCyan, RoundedCornerShape(50)).padding(5.dp).background(ArcadeBackground, RoundedCornerShape(50)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.size(48.dp).background(ArcadeCyan, RoundedCornerShape(50)))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { selectedTool = "Efectos" }) {
+                Text("✦", color = ArcadeMagenta, fontSize = 23.sp)
+                Text("Efectos", color = ArcadeMuted, fontSize = 10.sp)
+            }
+        }
+
+        Text(
+            "Vídeos verticales · Fotos · Publicaciones",
+            color = ArcadeMuted,
+            fontSize = 10.sp,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun TextButtonLike(label: String, onClick: () -> Unit) {
+    Text(label, color = ArcadeCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onClick).padding(8.dp))
 }
 
 @Composable
