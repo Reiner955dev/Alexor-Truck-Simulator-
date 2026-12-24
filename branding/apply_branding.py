@@ -18,19 +18,8 @@ for relative in ("res/layout/fragment_launcher.xml", "res/layout-land/fragment_l
 strings = ROOT / "res/values/strings.xml"
 stx = strings.read_text(encoding="utf-8")
 for key in ("app_name", "app_short_name"):
-    pattern = rf'(<string\s+name="{key}"[^>]*>).*?(</string>)'
-    stx, count = re.subn(pattern, rf'\g<1>NovaReal Launcher\g<2>', stx, count=1)
-    if count != 1:
-        raise SystemExit(f"Could not set Android resource {key}")
-strings.write_text(stx, encoding="utf-8")
-
-# Gradle resValue overrides strings.xml for each build type. Patch both variants
-# so the launcher label is correct in debug and release APKs.
-gradle_file = Path("upstream/Amethyst-Android/app_pojavlauncher/build.gradle")
-gradle_text = gradle_file.read_text(encoding="utf-8")
-for key in ("app_name", "app_short_name"):
-    pattern = rf'(resValue\\s+"string",\\s+"{key}",\\s+)"(?:Amethyst \\(Debug\\)|Amethyst|NovaReal Launcher)"'
-    gradle_text, count = re.subn(pattern, r'\\1"NovaReal Launcher"', gradle_text)
+    pattern = rf'(resValue\s+"string",\s+"{key}",\s+)"(?:Amethyst \(Debug\)|Amethyst|NovaReal Launcher)"'
+    gradle_text, count = re.subn(pattern, r'\1"NovaReal Launcher"', gradle_text)
     if count != 2:
         raise SystemExit(f"Expected two Gradle overrides for {key}, found {count}")
 gradle_file.write_text(gradle_text, encoding="utf-8")
