@@ -108,7 +108,8 @@ private fun SocialArcadeApp() {
             onBack = { stage = "welcome" },
             onContinue = { stage = "profile" },
             onCreate = { stage = "profile" },
-            notice = "Crea tu cuenta. La verificación se realizará con el servidor."
+            notice = "Vista previa: el registro real requiere conexión segura al servidor.",
+            createAccount = true
         )
         "profile" -> ProfileSetupScreen(
             displayName = displayName,
@@ -158,21 +159,22 @@ private fun AuthWelcomeScreen(onGoogle: () -> Unit, onEmail: () -> Unit) {
 private fun EmailAuthScreen(
     email: String, onEmailChange: (String) -> Unit,
     password: String, onPasswordChange: (String) -> Unit,
-    onBack: () -> Unit, onContinue: () -> Unit, onCreate: () -> Unit, notice: String
+    onBack: () -> Unit, onContinue: () -> Unit, onCreate: () -> Unit, notice: String,
+    createAccount: Boolean = false
 ) {
     Column(modifier = Modifier.fillMaxSize().background(ArcadeBackground).padding(24.dp), verticalArrangement = Arrangement.Center) {
         Text("‹  Volver", color = ArcadeCyan, modifier = Modifier.clickable(onClick = onBack).padding(bottom = 28.dp))
-        Text("Accede a tu cuenta", color = ArcadeText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("Usa tu correo y contraseña.", color = ArcadeMuted, fontSize = 13.sp)
+        Text(if (createAccount) "Crea tu cuenta" else "Accede a tu cuenta", color = ArcadeText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(if (createAccount) "Prepara tu acceso para Social Arcade." else "Usa tu correo y contraseña.", color = ArcadeMuted, fontSize = 13.sp)
         Spacer(Modifier.height(24.dp))
         ArcadeInput(value = email, onValueChange = onEmailChange, hint = "Correo electrónico")
         Spacer(Modifier.height(12.dp))
         ArcadeInput(value = password, onValueChange = onPasswordChange, hint = "Contraseña")
         Spacer(Modifier.height(18.dp))
         Button(onClick = onContinue, enabled = email.contains("@") && password.length >= 8, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
-            Text("Iniciar sesión", fontWeight = FontWeight.Bold)
+            Text(if (createAccount) "Continuar al perfil" else "Iniciar sesión", fontWeight = FontWeight.Bold)
         }
-        Text("¿Primera vez aquí? Crear cuenta", color = ArcadeCyan, modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onCreate).padding(16.dp))
+        if (!createAccount) Text("¿Primera vez aquí? Crear cuenta", color = ArcadeCyan, modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onCreate).padding(16.dp))
         if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
@@ -226,7 +228,7 @@ private fun MainAppShell() {
     Scaffold(
         containerColor = ArcadeBackground,
         bottomBar = {
-            if (selectedTab != 3) {
+            if (selectedTab != 3 && selectedTab != 5 && selectedTab != 6) {
                 NavigationBar(containerColor = ArcadeSurface) {
                     tabs.forEachIndexed { index, label ->
                         NavigationBarItem(
@@ -266,14 +268,15 @@ private fun MainAppShell() {
                     0 -> HomeScreen()
                     1 -> ExploreScreen()
                     2 -> CreateScreen()
-                    4 -> ProfileScreen(onStudio = { selectedTab = 5 }, onLive = {
+                    4 -> ProfileScreen(onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
                         selectedTab = 3
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
-                    else -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = {
+                    5 -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = {
                         selectedTab = 3
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
+                    6 -> SettingsScreen(onBack = { selectedTab = 4 })
                 }
             }
         }
@@ -613,7 +616,7 @@ private fun LiveScreen(onExit: () -> Unit) {
 }
 
 @Composable
-private fun ProfileScreen(onStudio: () -> Unit, onLive: () -> Unit) {
+private fun ProfileScreen(onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -622,7 +625,7 @@ private fun ProfileScreen(onStudio: () -> Unit, onLive: () -> Unit) {
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     DropdownMenuItem(text = { Text("Estudio de creador") }, onClick = { menuExpanded = false; onStudio() })
                     DropdownMenuItem(text = { Text("Iniciar un directo") }, onClick = { menuExpanded = false; onLive() })
-                    DropdownMenuItem(text = { Text("Configuración y privacidad") }, onClick = { menuExpanded = false })
+                    DropdownMenuItem(text = { Text("Configuración y privacidad") }, onClick = { menuExpanded = false; onSettings() })
                 }
             }
         }
@@ -645,6 +648,36 @@ private fun ProfileScreen(onStudio: () -> Unit, onLive: () -> Unit) {
             Text("Configurar directo")
         }
         Text("Las estadísticas y herramientas se conectarán a los datos reales de tu cuenta.", color = ArcadeMuted, fontSize = 11.sp)
+    }
+}
+
+
+@Composable
+private fun SettingsScreen(onBack: () -> Unit) {
+    var privateProfile by remember { mutableStateOf(false) }
+    var notifications by remember { mutableStateOf(true) }
+    var autoplay by remember { mutableStateOf(true) }
+    Column(modifier = Modifier.fillMaxSize().background(ArcadeBackground), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("‹  Volver al perfil", color = ArcadeCyan, modifier = Modifier.clickable(onClick = onBack))
+        Text("Configuración y privacidad", color = ArcadeText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Preferencias guardadas solo durante esta sesión de vista previa.", color = ArcadeMuted, fontSize = 12.sp)
+        SettingsToggle("Perfil privado", "Oculta tu contenido en esta vista previa.", privateProfile) { privateProfile = it }
+        SettingsToggle("Notificaciones", "Preferencia local de avisos.", notifications) { notifications = it }
+        SettingsToggle("Reproducción automática", "Preferencia local para vídeos.", autoplay) { autoplay = it }
+        Text("La privacidad de cuenta, los permisos y la sincronización entre dispositivos requieren una cuenta y backend conectados.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp)
+    }
+}
+
+@Composable
+private fun SettingsToggle(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Surface(color = ArcadeSurface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().clickable { onChange(!checked) }) {
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, color = ArcadeText, fontWeight = FontWeight.Bold)
+                Text(description, color = ArcadeMuted, fontSize = 11.sp)
+            }
+            Text(if (checked) "ACTIVO" else "INACTIVO", color = if (checked) ArcadeCyan else ArcadeMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
