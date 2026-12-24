@@ -10,7 +10,7 @@
 A shared digital arcade where players discover videos, meet creators, join gaming communities and watch live sessions.
 
 ## Logo concept
-The primary mark is a custom letterform **S** fused with a play symbol and arcade-controller cues. The visual should communicate social connection, video and gaming without resembling another platform's logo.
+The primary mark is an original neon play emblem with arcade-controller cues and a cyan-to-magenta gradient. The full wordmark pairs it with bold SOCIAL ARCADE typography. The visual communicates social connection, video and gaming without resembling another platform's logo.
 
 The Android launcher icon is implemented as a native adaptive vector drawable at:
 - `app/src/main/res/drawable/ic_launcher_foreground.xml`
