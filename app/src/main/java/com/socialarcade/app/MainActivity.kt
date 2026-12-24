@@ -92,7 +92,8 @@ private fun SocialArcadeApp() {
 
     when (stage) {
         "welcome" -> AuthWelcomeScreen(
-            onGoogle = { notice = "Google se conectará al proveedor compartido cuando se configure el OAuth seguro." },
+            notice = notice,
+            onGoogle = { notice = "Google todavía no está conectado. El inicio de sesión real requiere configurar OAuth y verificar la cuenta en el servidor." },
             onEmail = { stage = "email" }
         )
         "email" -> EmailAuthScreen(
@@ -127,14 +128,15 @@ private fun SocialArcadeApp() {
         )
         "app" -> MainAppShell(displayName = displayName.trim(), handle = handle.trim())
         else -> AuthWelcomeScreen(
-            onGoogle = { notice = "Google todavía no está conectado." },
+            notice = notice,
+            onGoogle = { notice = "Google todavía no está conectado. El inicio de sesión real requiere configurar OAuth y verificar la cuenta en el servidor." },
             onEmail = { stage = "email" }
         )
     }
 }
 
 @Composable
-private fun AuthWelcomeScreen(onGoogle: () -> Unit, onEmail: () -> Unit) {
+private fun AuthWelcomeScreen(notice: String, onGoogle: () -> Unit, onEmail: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().background(ArcadeBackground).padding(horizontal = 26.dp, vertical = 34.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -150,6 +152,12 @@ private fun AuthWelcomeScreen(onGoogle: () -> Unit, onEmail: () -> Unit) {
         Spacer(Modifier.height(28.dp))
         Button(onClick = onGoogle, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF172033)), shape = RoundedCornerShape(14.dp)) {
             Text("G  Continuar con Google", fontWeight = FontWeight.Bold)
+        }
+        if (notice.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Surface(color = ArcadeSurfaceAlt, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Text(notice, color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(12.dp))
+            }
         }
         Spacer(Modifier.height(12.dp))
         Button(onClick = onEmail, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText), shape = RoundedCornerShape(14.dp)) {
