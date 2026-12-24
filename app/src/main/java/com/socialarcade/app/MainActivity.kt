@@ -251,7 +251,7 @@ private fun MainAppShell(displayName: String, handle: String) {
     Scaffold(
         containerColor = ArcadeBackground,
         bottomBar = {
-            if (selectedTab != 3 && selectedTab != 5 && selectedTab != 6) {
+            if (selectedTab != 7 && selectedTab != 5 && selectedTab != 6) {
                 NavigationBar(containerColor = ArcadeSurface) {
                     tabs.forEachIndexed { index, label ->
                         NavigationBarItem(
@@ -268,12 +268,12 @@ private fun MainAppShell(displayName: String, handle: String) {
             }
         }
     ) { padding ->
-        if (selectedTab == 3) {
+        if (selectedTab == 7) {
             Box(
                 modifier = Modifier.fillMaxSize().background(ArcadeBackground).padding(padding)
             ) {
                 LiveScreen(onExit = {
-                    selectedTab = 0
+                    selectedTab = 3
                     activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 })
             }
@@ -291,12 +291,16 @@ private fun MainAppShell(displayName: String, handle: String) {
                     0 -> HomeScreen()
                     1 -> ExploreScreen()
                     2 -> CreateScreen()
+                    3 -> LiveDirectoryScreen(onCreateLive = {
+                        selectedTab = 7
+                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    })
                     4 -> ProfileScreen(displayName = displayName, handle = handle, onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
-                        selectedTab = 3
+                        selectedTab = 7
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
                     5 -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = {
-                        selectedTab = 3
+                        selectedTab = 7
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
                     6 -> SettingsScreen(onBack = { selectedTab = 4 })
@@ -714,6 +718,52 @@ private fun LiveScreen(onExit: () -> Unit) {
     }
 }
 
+
+@Composable
+private fun LiveDirectoryScreen(onCreateLive: () -> Unit) {
+    var category by rememberSaveable { mutableStateOf("Todos") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("DIRECTOS", color = ArcadeCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                Text("Descubre quién está en LIVE", color = ArcadeText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+            Button(onClick = onCreateLive, colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White)) { Text("＋ Crear LIVE", fontSize = 10.sp) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Todos", "Gaming", "Cámara", "Charlando").forEach { item ->
+                val active = category == item
+                Surface(color = if (active) ArcadeCyan.copy(alpha = 0.18f) else ArcadeSurface, shape = RoundedCornerShape(20.dp), modifier = Modifier.weight(1f).clickable { category = item }) {
+                    Text(item, color = if (active) ArcadeCyan else ArcadeMuted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 9.dp))
+                }
+            }
+        }
+        Surface(color = ArcadeSurface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("◉", color = ArcadeMagenta, fontSize = 38.sp)
+                Text("Aún no hay directos para mostrar", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Cuando el servicio LIVE esté conectado, aquí aparecerán las transmisiones con portada, creador, título, categoría y juego.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+        Text("CATEGORÍAS", color = ArcadeMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        listOf(
+            Triple("Gaming", "Partidas en directo, con nombre del juego y portada.", "▣"),
+            Triple("Cámara", "Creadores compartiendo desde su cámara.", "◎"),
+            Triple("Charlando", "Conversaciones y comunidades en vivo.", "◌")
+        ).forEach { item ->
+            Surface(color = ArcadeSurface, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth().clickable { category = item.first }) {
+                Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(item.third, color = ArcadeCyan, fontSize = 24.sp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(item.first, color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(item.second, color = ArcadeMuted, fontSize = 10.sp)
+                    }
+                    Text("›", color = ArcadeCyan, fontSize = 22.sp)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
