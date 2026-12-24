@@ -50,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 private val ArcadeBackground = Color(0xFF080B1E)
 private val ArcadeSurface = Color(0xFF141A31)
@@ -171,7 +173,7 @@ private fun EmailAuthScreen(
         Spacer(Modifier.height(24.dp))
         ArcadeInput(value = email, onValueChange = onEmailChange, hint = "Correo electrónico")
         Spacer(Modifier.height(12.dp))
-        ArcadeInput(value = password, onValueChange = onPasswordChange, hint = "Contraseña", visualTransformation = PasswordVisualTransformation())
+        ArcadeInput(value = password, onValueChange = onPasswordChange, hint = "Contraseña", visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
         Spacer(Modifier.height(18.dp))
         Button(onClick = onContinue, enabled = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() && password.length in 8..128, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
             Text(if (createAccount) "Continuar al perfil" else "Iniciar sesión", fontWeight = FontWeight.Bold)
@@ -210,11 +212,11 @@ private fun ProfileSetupScreen(
 }
 
 @Composable
-private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: String, visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None) {
+private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: String, visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None, keyboardOptions: KeyboardOptions = KeyboardOptions.Default) {
     Surface(color = ArcadeSurface, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 17.dp)) {
             if (value.isEmpty()) Text(hint, color = ArcadeMuted, fontSize = 14.sp)
-            BasicTextField(value = value, onValueChange = onValueChange, singleLine = true, visualTransformation = visualTransformation, modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.bodyMedium.copy(color = ArcadeText))
+            BasicTextField(value = value, onValueChange = onValueChange, singleLine = true, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.bodyMedium.copy(color = ArcadeText))
         }
     }
 }
@@ -226,6 +228,7 @@ private fun MainAppShell(displayName: String, handle: String) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("Inicio", "Explorar", "Crear", "Directos", "Perfil")
     val symbols = listOf("⌂", "⌕", "+", "◉", "●")
+    BackHandler(enabled = selectedTab == 5 || selectedTab == 6) { selectedTab = 4 }
 
     Scaffold(
         containerColor = ArcadeBackground,
