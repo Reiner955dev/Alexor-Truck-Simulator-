@@ -28,28 +28,11 @@ strings.write_text(stx, encoding="utf-8")
 # so the launcher label is correct in debug and release APKs.
 gradle_file = Path("upstream/Amethyst-Android/app_pojavlauncher/build.gradle")
 gradle_text = gradle_file.read_text(encoding="utf-8")
-gradle_text, debug_name_count = re.subn(
-    r'(resValue\s+"string",\s+"app_name",\s+)"(?:Amethyst \(Debug\)|NovaReal Launcher)"',
-    r'\1"NovaReal Launcher"',
-    gradle_text,
-)
-gradle_text, debug_short_count = re.subn(
-    r'(resValue\s+"string",\s+"app_short_name",\s+)"(?:Amethyst \(Debug\)|NovaReal Launcher)"',
-    r'\1"NovaReal Launcher"',
-    gradle_text,
-)
-gradle_text, release_name_count = re.subn(
-    r'(resValue\s+"string",\s+"app_name",\s+)"(?:Amethyst|NovaReal Launcher)"',
-    r'\1"NovaReal Launcher"',
-    gradle_text,
-)
-gradle_text, release_short_count = re.subn(
-    r'(resValue\s+"string",\s+"app_short_name",\s+)"(?:Amethyst|NovaReal Launcher)"',
-    r'\1"NovaReal Launcher"',
-    gradle_text,
-)
-if (debug_name_count, debug_short_count, release_name_count, release_short_count) != (1, 1, 1, 1):
-    raise SystemExit("Could not patch all Gradle app label overrides")
+for key in ("app_name", "app_short_name"):
+    pattern = rf'(resValue\\s+"string",\\s+"{key}",\\s+)"(?:Amethyst \\(Debug\\)|Amethyst|NovaReal Launcher)"'
+    gradle_text, count = re.subn(pattern, r'\\1"NovaReal Launcher"', gradle_text)
+    if count != 2:
+        raise SystemExit(f"Expected two Gradle overrides for {key}, found {count}")
 gradle_file.write_text(gradle_text, encoding="utf-8")
 
 # Install the NovaReal vector artwork and adaptive launcher icons.
