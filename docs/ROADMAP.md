@@ -7,8 +7,10 @@
 - [x] Create Android project skeleton with Kotlin and Compose.
 - [x] Add native adaptive launcher icon vector.
 - [x] Add honest empty-state starter screens.
-- [ ] Build and validate a debug APK in Android Studio/CI.
+- [x] Build and validate a debug APK in GitHub Actions (debug artifact generated).
 - [ ] Add final raster logo exports and splash artwork.
+- [x] Implement interactive bottom navigation and first-pass Home, Explore, Create, Live and Profile screens.
+- [ ] Verify the latest UI commit with a fresh CI build.
 
 ## Phase 1 — Accounts and profiles
 - [ ] Confirm shared Supabase Auth project and OAuth settings without editing LinErse.
