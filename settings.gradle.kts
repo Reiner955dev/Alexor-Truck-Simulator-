@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SocialArcade"
-include(":app", ":creator-studio")
+include(":app")
