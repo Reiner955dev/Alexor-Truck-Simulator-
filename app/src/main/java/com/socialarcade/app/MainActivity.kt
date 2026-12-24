@@ -23,6 +23,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -240,7 +242,8 @@ private fun MainAppShell() {
                 1 -> ExploreScreen()
                 2 -> CreateScreen()
                 3 -> LiveScreen()
-                else -> ProfileScreen()
+                4 -> ProfileScreen(onStudio = { selectedTab = 5 }, onLive = { selectedTab = 3 })
+                else -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = { selectedTab = 3 })
             }
         }
     }
@@ -499,26 +502,58 @@ private fun LiveScreen() {
 }
 
 @Composable
-private fun ProfileScreen() {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier.size(84.dp).background(ArcadeSurfaceAlt, RoundedCornerShape(42.dp)),
-            contentAlignment = Alignment.Center
-        ) { Text("●", color = ArcadeCyan, fontSize = 36.sp) }
+private fun ProfileScreen(onStudio: () -> Unit, onLive: () -> Unit) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Box {
+                Text("⋮", color = ArcadeText, fontSize = 30.sp, modifier = Modifier.clickable { menuExpanded = true }.padding(horizontal = 12.dp))
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    DropdownMenuItem(text = { Text("Estudio de creador") }, onClick = { menuExpanded = false; onStudio() })
+                    DropdownMenuItem(text = { Text("Iniciar un directo") }, onClick = { menuExpanded = false; onLive() })
+                    DropdownMenuItem(text = { Text("Configuración y privacidad") }, onClick = { menuExpanded = false })
+                }
+            }
+        }
+        Box(modifier = Modifier.size(84.dp).background(ArcadeSurfaceAlt, RoundedCornerShape(42.dp)), contentAlignment = Alignment.Center) {
+            Text("●", color = ArcadeCyan, fontSize = 36.sp)
+        }
         Spacer(Modifier.height(16.dp))
         Text("Tu perfil", color = ArcadeText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Inicia sesión para crear tu identidad gamer.", color = ArcadeMuted, fontSize = 13.sp)
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { },
-            enabled = false,
-            colors = ButtonDefaults.buttonColors(disabledContainerColor = ArcadeSurfaceAlt, disabledContentColor = ArcadeMuted)
-        ) { Text("Continuar con Google · Próximamente") }
-        Text("Tu perfil y tus publicaciones serán independientes de otras aplicaciones.", color = ArcadeMuted, fontSize = 11.sp)
+        Text("@tu_usuario · Creador de Social Arcade", color = ArcadeMuted, fontSize = 12.sp)
+        Spacer(Modifier.height(20.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FeatureCard("▣", "Publicaciones", "Tus vídeos y fotos").let { }
+            FeatureCard("◈", "Coin", "Tus reacciones").let { }
+        }
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onStudio, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) {
+            Text("Abrir estudio de creador")
+        }
+        Button(onClick = onLive, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText)) {
+            Text("Configurar directo")
+        }
+        Text("Las estadísticas y herramientas se conectarán a los datos reales de tu cuenta.", color = ArcadeMuted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun CreatorStudioScreen(onBack: () -> Unit, onLive: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize().background(ArcadeBackground), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("‹  Perfil", color = ArcadeCyan, modifier = Modifier.clickable(onClick = onBack))
+            Text("CREATOR STUDIO", color = ArcadeMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        }
+        Text("Estudio de creador", color = ArcadeText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("Administra tu contenido y prepara tus transmisiones.", color = ArcadeMuted, fontSize = 13.sp)
+        FeatureCard("▣", "Contenido", "Gestiona vídeos, fotos, borradores y publicaciones.")
+        FeatureCard("▤", "Analíticas", "Visualizaciones, retención e interacción cuando haya datos reales.")
+        FeatureCard("◈", "Coin y comunidad", "Consulta interacciones y actividad de tu audiencia.")
+        FeatureCard("◉", "Centro de directos", "Prepara el título, la categoría y la privacidad de tu transmisión.")
+        Button(onClick = onLive, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White)) {
+            Text("Preparar un directo")
+        }
+        Text("Panel de interfaz: estadísticas, publicación y transmisión necesitan conexión al servidor.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
