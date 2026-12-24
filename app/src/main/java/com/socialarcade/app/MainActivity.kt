@@ -675,10 +675,12 @@ private fun LiveScreen(onExit: () -> Unit) {
 @Composable
 private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
-    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+    var section by rememberSaveable { mutableStateOf("Publicaciones") }
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("MI PERFIL", color = ArcadeMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Box {
-                Text("⋮", color = ArcadeText, fontSize = 30.sp, modifier = Modifier.clickable { menuExpanded = true }.padding(horizontal = 12.dp))
+                Text("⋮", color = ArcadeText, fontSize = 27.sp, modifier = Modifier.clickable { menuExpanded = true }.padding(horizontal = 12.dp))
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     DropdownMenuItem(text = { Text("Estudio de creador") }, onClick = { menuExpanded = false; onStudio() })
                     DropdownMenuItem(text = { Text("Iniciar un directo") }, onClick = { menuExpanded = false; onLive() })
@@ -686,28 +688,39 @@ private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> U
                 }
             }
         }
-        Box(modifier = Modifier.size(84.dp).background(ArcadeSurfaceAlt, RoundedCornerShape(42.dp)), contentAlignment = Alignment.Center) {
-            Text("●", color = ArcadeCyan, fontSize = 36.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(78.dp).background(ArcadeSurfaceAlt, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("●", color = ArcadeCyan, fontSize = 34.sp) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(displayName.ifBlank { "Tu perfil" }, color = ArcadeText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("@"+handle.ifBlank { "tu_usuario" }, color = ArcadeMuted, fontSize = 12.sp)
+                Text("Creador de Social Arcade", color = ArcadeCyan, fontSize = 10.sp)
+            }
+            Text("✎ Editar", color = ArcadeCyan, fontSize = 10.sp)
         }
-        Spacer(Modifier.height(16.dp))
-        Text(displayName.ifBlank { "Tu perfil" }, color = ArcadeText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("@${handle.ifBlank { "tu_usuario" }} · Creador de Social Arcade", color = ArcadeMuted, fontSize = 12.sp)
-        Spacer(Modifier.height(20.dp))
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeatureCard("▣", "Publicaciones", "Tus vídeos y fotos")
-            FeatureCard("◈", "Coin", "Tus reacciones")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold); Text("Publicaciones", color = ArcadeMuted, fontSize = 9.sp) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold); Text("Seguidores", color = ArcadeMuted, fontSize = 9.sp) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold); Text("Siguiendo", color = ArcadeMuted, fontSize = 9.sp) }
         }
-        Spacer(Modifier.height(12.dp))
-        Button(onClick = onStudio, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) {
-            Text("Abrir estudio de creador")
+        Button(onClick = onStudio, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) { Text("Abrir estudio de creador") }
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("Publicaciones", "Directos", "Guardados").forEach { item ->
+                val active = section == item
+                Surface(color = if (active) ArcadeCyan.copy(alpha = 0.16f) else ArcadeSurface, shape = RoundedCornerShape(9.dp), modifier = Modifier.weight(1f).clickable { section = item }) {
+                    Text(item, color = if (active) ArcadeCyan else ArcadeMuted, fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
+                }
+            }
         }
-        Button(onClick = onLive, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText)) {
-            Text("Configurar directo")
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            EmptyState(
+                symbol = if (section == "Directos") "◉" else if (section == "Guardados") "▤" else "▦",
+                title = when (section) { "Directos" -> "No hay directos activos"; "Guardados" -> "Aún no hay guardados"; else -> "Tu contenido aparecerá aquí" },
+                message = when (section) { "Directos" -> "Aquí aparecerán los creadores en LIVE con título, modo y juego que están transmitiendo."; "Guardados" -> "Aquí estarán los vídeos y publicaciones que guardes."; else -> "Publica fotos y vídeos para construir tu perfil." }
+            )
         }
-        Text("Las estadísticas y herramientas se conectarán a los datos reales de tu cuenta.", color = ArcadeMuted, fontSize = 11.sp)
+        Button(onClick = onLive, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText)) { Text("Preparar directo") }
     }
 }
-
 
 @Composable
 private fun SettingsScreen(onBack: () -> Unit) {
