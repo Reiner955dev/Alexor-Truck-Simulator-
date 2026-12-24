@@ -221,17 +221,19 @@ private fun MainAppShell() {
     Scaffold(
         containerColor = ArcadeBackground,
         bottomBar = {
-            NavigationBar(containerColor = ArcadeSurface) {
-                tabs.forEachIndexed { index, label ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = {
-                            selectedTab = index
-                            activity?.requestedOrientation = if (index == 3) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                        },
-                        icon = { Text(symbols[index], fontSize = 21.sp, fontWeight = FontWeight.Bold) },
-                        label = { Text(label, fontSize = 10.sp) }
-                    )
+            if (selectedTab != 3) {
+                NavigationBar(containerColor = ArcadeSurface) {
+                    tabs.forEachIndexed { index, label ->
+                        NavigationBarItem(
+                            selected = selectedTab == index,
+                            onClick = {
+                                selectedTab = index
+                                activity?.requestedOrientation = if (index == 3) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                            },
+                            icon = { Text(symbols[index], fontSize = 21.sp, fontWeight = FontWeight.Bold) },
+                            label = { Text(label, fontSize = 10.sp) }
+                        )
+                    }
                 }
             }
         }
@@ -251,7 +253,7 @@ private fun MainAppShell() {
                 2 -> CreateScreen()
                 3 -> LiveScreen(onExit = { selectedTab = 0; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED })
                 4 -> ProfileScreen(onStudio = { selectedTab = 5 }, onLive = { selectedTab = 3; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE })
-                else -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = { selectedTab = 3 })
+                else -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = { selectedTab = 3; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE })
             }
         }
     }
