@@ -1,6 +1,7 @@
 package com.socialarcade.app
 
 import android.os.Bundle
+import android.content.Intent
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
@@ -384,18 +385,25 @@ private fun ExploreScreen() {
 
 @Composable
 private fun CreateScreen() {
-    var selectedTool by remember { mutableStateOf("Cámara") }
-    var selectedEffect by remember { mutableStateOf("Normal") }
-    var selectedMedia by remember { mutableStateOf<String?>(null) }
-    var caption by remember { mutableStateOf("") }
+    var selectedTool by rememberSaveable { mutableStateOf("Cámara") }
+    var selectedEffect by rememberSaveable { mutableStateOf("Normal") }
+    var selectedMedia by rememberSaveable { mutableStateOf<String?>(null) }
+    var caption by rememberSaveable { mutableStateOf("") }
     var selectedTags by remember { mutableStateOf(setOf<String>()) }
-    var publishNotice by remember { mutableStateOf("") }
+    var publishNotice by rememberSaveable { mutableStateOf("") }
     val context = androidx.compose.ui.platform.LocalContext.current
     val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
     ) { uri ->
-        selectedMedia = uri?.toString()
-        if (uri != null) selectedTool = "Galería"
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: SecurityException) {
+                // Some document providers grant temporary access only.
+            }
+            selectedMedia = uri.toString()
+            selectedTool = "Galería"
+        }
     }
 
     Column(
@@ -427,7 +435,7 @@ private fun CreateScreen() {
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f).clickable {
                         selectedTool = tool
-                        if (tool == "Galería") launcher.launch("video/*")
+                        if (tool == "Galería") launcher.launch(arrayOf("image/*", "video/*"))
                     }
                 ) {
                     Column(
@@ -472,7 +480,7 @@ private fun CreateScreen() {
                     Text("✓", color = ArcadeCyan, fontSize = 38.sp)
                     Text("Contenido seleccionado", color = ArcadeText, fontWeight = FontWeight.Bold)
                     Text("Listo para continuar al editor", color = ArcadeMuted, fontSize = 12.sp)
-                    TextButtonLike("Cambiar archivo") { launcher.launch("video/*") }
+                    TextButtonLike("Cambiar archivo") { launcher.launch(arrayOf("image/*", "video/*")) }
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -498,7 +506,7 @@ private fun CreateScreen() {
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { launcher.launch("image/*") }) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { launcher.launch(arrayOf("image/*", "video/*")) }) {
                 Text("▧", color = ArcadeCyan, fontSize = 23.sp)
                 Text("Fotos", color = ArcadeMuted, fontSize = 10.sp)
             }
