@@ -23,7 +23,7 @@ data class InvitationDecision(
 
 class BattleInvitationCoordinator {
     private val invitations = linkedMapOf<String, BattleInvitation>()
-    private var activeBattleId: String? = null
+    private val activeBattleByReceiver = mutableMapOf<String, String>()
 
     @Synchronized
     fun send(invitation: BattleInvitation, nowMillis: Long): BattleInvitation {
@@ -33,7 +33,7 @@ class BattleInvitationCoordinator {
         expirePending(nowMillis)
         val existing = invitations[invitation.id]
         if (existing != null) return existing
-        val initialStatus = if (activeBattleId == null && invitation.expiresAtMillis > nowMillis) {
+        val initialStatus = if (activeBattleByReceiver[invitation.receiverId] == null && invitation.expiresAtMillis > nowMillis) {
             InvitationStatus.PENDING
         } else {
             InvitationStatus.UNAVAILABLE
@@ -54,13 +54,13 @@ class BattleInvitationCoordinator {
             invitations[invitationId] = declined
             return InvitationDecision(true, declined)
         }
-        if (activeBattleId != null) {
+        if (activeBattleByReceiver[current.receiverId] != null) {
             val unavailable = current.copy(status = InvitationStatus.UNAVAILABLE)
             invitations[invitationId] = unavailable
             return InvitationDecision(false, unavailable, "BATTLE_ALREADY_ACTIVE")
         }
 
-        activeBattleId = invitationId
+        activeBattleByReceiver[current.receiverId] = invitationId
         val accepted = current.copy(status = InvitationStatus.ACCEPTED)
         invitations[invitationId] = accepted
         invitations.entries.toList().forEach { (id, invitation) ->
@@ -75,8 +75,9 @@ class BattleInvitationCoordinator {
 
     @Synchronized
     fun endBattle(invitationId: String): Boolean {
-        if (activeBattleId != invitationId) return false
-        activeBattleId = null
+        val receiverId = invitations[invitationId]?.receiverId ?: return false
+        if (activeBattleByReceiver[receiverId] != invitationId) return false
+        activeBattleByReceiver.remove(receiverId)
         return true
     }
 
