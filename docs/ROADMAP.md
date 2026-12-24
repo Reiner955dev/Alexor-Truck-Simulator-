@@ -14,6 +14,7 @@
 
 ## Phase 1 — Accounts and profiles
 - [ ] Confirm shared Supabase Auth project and OAuth settings without editing LinErse.
+- [x] Draft Social Arcade-owned core SQL schema with row-level security and moderation-safe write permissions (not yet applied).
 - [ ] Implement Google sign-in and secure session handling.
 - [ ] Create Social Arcade-specific profile tables and policies.
 - [ ] Profile editing, avatar, bio and account settings.
