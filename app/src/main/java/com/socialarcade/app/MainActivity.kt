@@ -94,9 +94,9 @@ private fun SocialArcadeApp() {
         )
         "email" -> EmailAuthScreen(
             email = email,
-            onEmailChange = { email = it },
+            onEmailChange = { email = it.take(254) },
             password = password,
-            onPasswordChange = { password = it },
+            onPasswordChange = { password = it.take(128) },
             onBack = { stage = "welcome" },
             onContinue = { notice = "El acceso por correo estará disponible al conectar el servicio de autenticación." },
             onCreate = { stage = "signup" },
@@ -104,9 +104,9 @@ private fun SocialArcadeApp() {
         )
         "signup" -> EmailAuthScreen(
             email = email,
-            onEmailChange = { email = it },
+            onEmailChange = { email = it.take(254) },
             password = password,
-            onPasswordChange = { password = it },
+            onPasswordChange = { password = it.take(128) },
             onBack = { stage = "welcome" },
             onContinue = { stage = "profile" },
             onCreate = { stage = "profile" },
@@ -115,9 +115,9 @@ private fun SocialArcadeApp() {
         )
         "profile" -> ProfileSetupScreen(
             displayName = displayName,
-            onDisplayNameChange = { displayName = it },
+            onDisplayNameChange = { displayName = it.take(40) },
             handle = handle,
-            onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' } },
+            onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) },
             onBack = { stage = "signup" },
             onContinue = { stage = "app" },
             notice = "Vista previa de desarrollo: el registro y la reserva de @usuario aún necesitan el servidor."
@@ -173,7 +173,7 @@ private fun EmailAuthScreen(
         Spacer(Modifier.height(12.dp))
         ArcadeInput(value = password, onValueChange = onPasswordChange, hint = "Contraseña", visualTransformation = PasswordVisualTransformation())
         Spacer(Modifier.height(18.dp))
-        Button(onClick = onContinue, enabled = email.contains("@") && password.length >= 8, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
+        Button(onClick = onContinue, enabled = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() && password.length in 8..128, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
             Text(if (createAccount) "Continuar al perfil" else "Iniciar sesión", fontWeight = FontWeight.Bold)
         }
         if (!createAccount) Text("¿Primera vez aquí? Crear cuenta", color = ArcadeCyan, modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onCreate).padding(16.dp))
@@ -200,9 +200,9 @@ private fun ProfileSetupScreen(
                 BasicTextField(value = handle, onValueChange = onHandleChange, singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.bodyLarge.copy(color = ArcadeText), decorationBox = { inner -> Box { if (handle.isEmpty()) Text("tu_usuario", color = ArcadeMuted); inner() } })
             }
         }
-        Text("El identificador @usuario será único. Comprobaremos su disponibilidad antes de guardarlo.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
+        Text("En la versión conectada comprobaremos la disponibilidad de @usuario antes de guardarlo.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(20.dp))
-        Button(onClick = onContinue, enabled = displayName.trim().length >= 2 && handle.length >= 3, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
+        Button(onClick = onContinue, enabled = displayName.trim().length in 2..40 && handle.length in 3..20, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
             Text("Entrar a vista previa", fontWeight = FontWeight.Bold)
         }
         if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
