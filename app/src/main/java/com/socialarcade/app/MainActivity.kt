@@ -116,10 +116,14 @@ private fun SocialArcadeApp() {
             handle = handle,
             onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' } },
             onBack = { stage = "signup" },
-            onContinue = { notice = "El nombre @usuario se comprobará en el servidor antes de reservarlo." },
-            notice = notice
+            onContinue = { stage = "app" },
+            notice = "Vista previa beta: el registro y la reserva de @usuario aún necesitan el servidor."
         )
-        else -> MainAppShell()
+        "app" -> MainAppShell()
+        else -> AuthWelcomeScreen(
+            onGoogle = { notice = "Google todavía no está conectado." },
+            onEmail = { stage = "email" }
+        )
     }
 }
 
@@ -195,7 +199,7 @@ private fun ProfileSetupScreen(
         Text("El identificador @usuario será único. Comprobaremos su disponibilidad antes de guardarlo.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(20.dp))
         Button(onClick = onContinue, enabled = displayName.trim().length >= 2 && handle.length >= 3, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
-            Text("Continuar", fontWeight = FontWeight.Bold)
+            Text("Entrar a vista previa beta", fontWeight = FontWeight.Bold)
         }
         if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
     }
