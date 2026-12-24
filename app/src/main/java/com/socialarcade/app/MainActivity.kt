@@ -1,6 +1,8 @@
 package com.socialarcade.app
 
 import android.os.Bundle
+import android.app.Activity
+import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -211,6 +213,7 @@ private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: St
 @Composable
 private fun MainAppShell() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = context as? Activity
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Inicio", "Explorar", "Crear", "Directos", "Perfil")
     val symbols = listOf("⌂", "⌕", "+", "◉", "●")
@@ -222,7 +225,10 @@ private fun MainAppShell() {
                 tabs.forEachIndexed { index, label ->
                     NavigationBarItem(
                         selected = selectedTab == index,
-                        onClick = { selectedTab = index },
+                        onClick = {
+                            selectedTab = index
+                            activity?.requestedOrientation = if (index == 3) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                        },
                         icon = { Text(symbols[index], fontSize = 21.sp, fontWeight = FontWeight.Bold) },
                         label = { Text(label, fontSize = 10.sp) }
                     )
@@ -243,11 +249,8 @@ private fun MainAppShell() {
                 0 -> HomeScreen()
                 1 -> ExploreScreen()
                 2 -> CreateScreen()
-                3 -> LiveScreen()
-                4 -> ProfileScreen(onStudio = {
-                    val studioIntent = context.packageManager.getLaunchIntentForPackage("com.socialarcade.studio")
-                    if (studioIntent != null) context.startActivity(studioIntent) else selectedTab = 5
-                }, onLive = { selectedTab = 3 })
+                3 -> LiveScreen(onExit = { selectedTab = 0; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED })
+                4 -> ProfileScreen(onStudio = { selectedTab = 5 }, onLive = { selectedTab = 3; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE })
                 else -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = { selectedTab = 3 })
             }
         }
@@ -524,16 +527,51 @@ private fun TextButtonLike(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun LiveScreen() {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Directos", color = ArcadeText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Surface(color = ArcadeSurfaceAlt, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("◉  En vivo", color = ArcadeMagenta, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text("Encuentra partidas y conversa con otros jugadores en tiempo real.", color = ArcadeMuted, fontSize = 13.sp, lineHeight = 19.sp)
+private fun LiveScreen(onExit: () -> Unit) {
+    var chatDraft by remember { mutableStateOf("") }
+    var showTools by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxSize().background(ArcadeBackground), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(2.2f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Text("SOCIAL ARCADE LIVE", color = ArcadeCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text("Centro de transmisión", color = ArcadeText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("‹ Salir", color = ArcadeText, modifier = Modifier.clickable(onClick = onExit).padding(8.dp))
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("◉", color = ArcadeMagenta, fontSize = 42.sp)
+                    Text("Vista de transmisión", color = ArcadeText, fontWeight = FontWeight.Bold)
+                    Text("La cámara, el juego o la captura aparecerán aquí al conectar el motor de streaming.", color = ArcadeMuted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 18.dp))
+                }
+                Surface(color = Color.Black.copy(alpha = 0.65f), shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
+                    Text("● PREPARACIÓN", color = ArcadeMagenta, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { showTools = !showTools }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText)) {
+                    Text(if (showTools) "Ocultar herramientas" else "Herramientas")
+                }
+                Button(onClick = { }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White)) {
+                    Text("Iniciar directo")
+                }
+            }
+            if (showTools) Text("Título · categoría · privacidad · moderadores · bloquear usuarios · reportar. Acciones reales pendientes de backend.", color = ArcadeMuted, fontSize = 10.sp)
+        }
+        Column(Modifier.weight(1f).fillMaxSize().background(ArcadeSurface, RoundedCornerShape(16.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("CHAT EN VIVO", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Los mensajes se mostrarán aquí en tiempo real al conectar el servicio de chat.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp)
+            Box(Modifier.weight(1f).fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                Text("Esperando conexión al directo…", color = ArcadeMuted, fontSize = 10.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(color = ArcadeBackground, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
+                    BasicTextField(value = chatDraft, onValueChange = { chatDraft = it }, singleLine = true, modifier = Modifier.padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (chatDraft.isEmpty()) Text("Escribe un mensaje…", color = ArcadeMuted, fontSize = 10.sp); inner() } })
+                }
+                Button(onClick = { chatDraft = "" }, enabled = chatDraft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) { Text("Enviar") }
             }
         }
-        EmptyState("◉", "No hay directos todavía", "Cuando los creadores inicien transmisiones públicas, aparecerán aquí.")
     }
 }
 
