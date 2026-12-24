@@ -109,7 +109,7 @@ private fun SocialArcadeApp() {
             displayName = displayName,
             onDisplayNameChange = { displayName = it },
             handle = handle,
-            onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' } },
+            onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' } },
             onBack = { stage = "signup" },
             onContinue = { notice = "El nombre @usuario se comprobará en el servidor antes de reservarlo." },
             notice = notice
