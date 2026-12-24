@@ -14,9 +14,9 @@ for relative in ("res/layout/fragment_launcher.xml", "res/layout-land/fragment_l
         target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(layout_text, encoding="utf-8")
 
-# Set both the app label and the launcher's short label.
-strings = ROOT / "res/values/strings.xml"
-stx = strings.read_text(encoding="utf-8")
+# Set both app labels in the Android module's Gradle build types.
+gradle_file = Path("upstream/Amethyst-Android/app_pojavlauncher/build.gradle")
+gradle_text = gradle_file.read_text(encoding="utf-8")
 for key in ("app_name", "app_short_name"):
     pattern = rf'(resValue\s+"string",\s+"{key}",\s+)"(?:Amethyst \(Debug\)|Amethyst|NovaReal Launcher)"'
     gradle_text, count = re.subn(pattern, r'\1"NovaReal Launcher"', gradle_text)
