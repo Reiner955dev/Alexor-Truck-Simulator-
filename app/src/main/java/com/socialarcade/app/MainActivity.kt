@@ -1,5 +1,14 @@
 package com.socialarcade.app
 
+import android.net.Uri
+import android.widget.ImageView
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.offset
 import android.os.Bundle
 import android.content.Intent
 import android.app.Activity
@@ -676,9 +685,36 @@ private fun LiveScreen(onExit: () -> Unit) {
 private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf("Publicaciones") }
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+    var localName by rememberSaveable { mutableStateOf(displayName) }
+    var localHandle by rememberSaveable { mutableStateOf(handle) }
+    var bio by rememberSaveable { mutableStateOf("Comparte tus partidas, clips y momentos gamer.") }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var avatarUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var coverUri by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val avatarPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) { }
+            avatarUri = uri.toString()
+        }
+    }
+    val coverPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) { }
+            coverUri = uri.toString()
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("MI PERFIL", color = ArcadeMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            Text("PERFIL DE CREADOR", color = ArcadeMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Box {
                 Text("⋮", color = ArcadeText, fontSize = 27.sp, modifier = Modifier.clickable { menuExpanded = true }.padding(horizontal = 12.dp))
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -688,37 +724,91 @@ private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> U
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(78.dp).background(ArcadeSurfaceAlt, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("●", color = ArcadeCyan, fontSize = 34.sp) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(displayName.ifBlank { "Tu perfil" }, color = ArcadeText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text("@"+handle.ifBlank { "tu_usuario" }, color = ArcadeMuted, fontSize = 12.sp)
-                Text("Creador de Social Arcade", color = ArcadeCyan, fontSize = 10.sp)
+
+        Box(Modifier.fillMaxWidth().height(166.dp).clip(RoundedCornerShape(18.dp)).background(
+            Brush.linearGradient(listOf(Color(0xFF123A68), Color(0xFF30205D), Color(0xFF10182F)))
+        )) {
+            if (coverUri != null) {
+                AndroidView(
+                    factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+                    update = { it.setImageURI(Uri.parse(coverUri)) },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("SOCIAL ARCADE", color = Color.White.copy(alpha = 0.9f), fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text("TU CANAL · TU COMUNIDAD · TUS PARTIDAS", color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp, letterSpacing = 1.sp)
+                }
             }
-            Text("✎ Editar", color = ArcadeCyan, fontSize = 10.sp)
+            Surface(color = Color.Black.copy(alpha = 0.55f), shape = RoundedCornerShape(30.dp), modifier = Modifier.align(Alignment.TopEnd).padding(9.dp).clickable { coverPicker.launch(arrayOf("image/*")) }) {
+                Text("✎ Cambiar portada", color = Color.White, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+            }
         }
+
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(88.dp).offset(y = (-25).dp).clip(CircleShape).background(ArcadeSurfaceAlt), contentAlignment = Alignment.Center) {
+                if (avatarUri != null) {
+                    AndroidView(
+                        factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+                        update = { it.setImageURI(Uri.parse(avatarUri)) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text(localName.firstOrNull()?.uppercase() ?: "S", color = ArcadeCyan, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                }
+                Surface(color = ArcadeCyan, shape = CircleShape, modifier = Modifier.align(Alignment.BottomEnd).clickable { avatarPicker.launch(arrayOf("image/*")) }) {
+                    Text("＋", color = ArcadeBackground, fontSize = 15.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
+                }
+            }
+            Column(Modifier.weight(1f).padding(bottom = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(localName.ifBlank { "Tu perfil" }, color = ArcadeText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("@"+localHandle.ifBlank { "tu_usuario" }, color = ArcadeMuted, fontSize = 11.sp)
+                Text("CREADOR DE SOCIAL ARCADE", color = ArcadeCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            }
+            Text("✎ Editar", color = ArcadeCyan, fontSize = 10.sp, modifier = Modifier.clickable { editing = !editing }.padding(bottom = 12.dp))
+        }
+
+        if (editing) {
+            Surface(color = ArcadeSurface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("EDITAR PERFIL", color = ArcadeCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    BasicTextField(value = localName, onValueChange = { localName = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(8.dp)).padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (localName.isEmpty()) Text("Nombre", color = ArcadeMuted); inner() } })
+                    BasicTextField(value = localHandle, onValueChange = { localHandle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) }, singleLine = true, modifier = Modifier.fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(8.dp)).padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (localHandle.isEmpty()) Text("@usuario", color = ArcadeMuted); inner() } })
+                    BasicTextField(value = bio, onValueChange = { bio = it.take(160) }, modifier = Modifier.fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(8.dp)).padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (bio.isEmpty()) Text("Biografía", color = ArcadeMuted); inner() } })
+                    Text("Los cambios se guardan en esta vista previa. La sincronización del perfil requiere backend.", color = ArcadeMuted, fontSize = 9.sp)
+                    Button(onClick = { editing = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) { Text("Guardar vista previa") }
+                }
+            }
+        } else {
+            Text(bio, color = ArcadeText, fontSize = 11.sp, lineHeight = 16.sp)
+        }
+
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold); Text("Publicaciones", color = ArcadeMuted, fontSize = 9.sp) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold); Text("Seguidores", color = ArcadeMuted, fontSize = 9.sp) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold); Text("Siguiendo", color = ArcadeMuted, fontSize = 9.sp) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 17.sp); Text("Publicaciones", color = ArcadeMuted, fontSize = 9.sp) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 17.sp); Text("Seguidores", color = ArcadeMuted, fontSize = 9.sp) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 17.sp); Text("Siguiendo", color = ArcadeMuted, fontSize = 9.sp) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("0", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 17.sp); Text("Me gusta", color = ArcadeMuted, fontSize = 9.sp) }
         }
-        Button(onClick = onStudio, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) { Text("Abrir estudio de creador") }
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("Publicaciones", "Directos", "Guardados").forEach { item ->
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onStudio, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) { Text("Creator Studio", fontSize = 10.sp) }
+            Button(onClick = onLive, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White)) { Text("◉ LIVE", fontSize = 10.sp) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("Publicaciones", "Clips", "Privados", "Compartidos", "Favoritos").forEach { item ->
                 val active = section == item
-                Surface(color = if (active) ArcadeCyan.copy(alpha = 0.16f) else ArcadeSurface, shape = RoundedCornerShape(9.dp), modifier = Modifier.weight(1f).clickable { section = item }) {
-                    Text(item, color = if (active) ArcadeCyan else ArcadeMuted, fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
+                Surface(color = if (active) ArcadeCyan.copy(alpha = 0.16f) else ArcadeSurface, shape = RoundedCornerShape(8.dp), modifier = Modifier.weight(1f).clickable { section = item }) {
+                    Text(when(item) { "Publicaciones" -> "▦"; "Clips" -> "▣"; "Privados" -> "▢"; "Compartidos" -> "↗"; else -> "♡" }, color = if (active) ArcadeCyan else ArcadeMuted, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
                 }
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(210.dp), contentAlignment = Alignment.Center) {
             EmptyState(
-                symbol = if (section == "Directos") "◉" else if (section == "Guardados") "▤" else "▦",
-                title = when (section) { "Directos" -> "No hay directos activos"; "Guardados" -> "Aún no hay guardados"; else -> "Tu contenido aparecerá aquí" },
-                message = when (section) { "Directos" -> "Aquí aparecerán los creadores en LIVE con título, modo y juego que están transmitiendo."; "Guardados" -> "Aquí estarán los vídeos y publicaciones que guardes."; else -> "Publica fotos y vídeos para construir tu perfil." }
+                symbol = when (section) { "Clips" -> "▣"; "Privados" -> "▢"; "Compartidos" -> "↗"; "Favoritos" -> "♡"; else -> "▦" },
+                title = when (section) { "Clips" -> "Todavía no hay clips"; "Privados" -> "Tu contenido privado"; "Compartidos" -> "Aún no has compartido"; "Favoritos" -> "Tus favoritos aparecerán aquí"; else -> "Tu galería está lista" },
+                message = when (section) { "Clips" -> "Los mejores momentos de tus partidas aparecerán aquí."; "Privados" -> "Solo tú podrás ver las publicaciones privadas."; "Compartidos" -> "Aquí aparecerá el contenido que compartas."; "Favoritos" -> "Guarda publicaciones para encontrarlas fácilmente."; else -> "Publica fotos y vídeos para crear tu cuadrícula de contenido." }
             )
         }
-        Button(onClick = onLive, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText)) { Text("Preparar directo") }
     }
 }
 
