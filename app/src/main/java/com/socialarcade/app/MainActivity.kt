@@ -3,7 +3,9 @@ package com.socialarcade.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +13,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -28,21 +33,25 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val ArcadeBackground = Color(0xFF080B1E)
 private val ArcadeSurface = Color(0xFF141A31)
+private val ArcadeSurfaceAlt = Color(0xFF1B2342)
 private val ArcadeCyan = Color(0xFF00D8FF)
 private val ArcadeMagenta = Color(0xFFFF3CCB)
 private val ArcadeText = Color(0xFFF5F7FF)
 private val ArcadeMuted = Color(0xFF9AA5C4)
+private val ArcadeGold = Color(0xFFFFD34E)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,84 +97,206 @@ private fun SocialArcadeApp() {
                 .fillMaxSize()
                 .background(ArcadeBackground)
                 .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                        contentDescription = "Social Arcade logo",
-                        modifier = Modifier.size(42.dp)
-                    )
-                    Column {
-                        Text("SOCIAL ARCADE", color = ArcadeText, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                        Text("PLAY. SHARE. CONNECT.", color = ArcadeCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    }
-                }
-                Surface(shape = RoundedCornerShape(50), color = ArcadeSurface) {
-                    Text("Coin  0", modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), color = Color(0xFFFFD34E), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
-            }
-
+            BrandHeader()
             when (selectedTab) {
-                0 -> EmptyFeed()
-                1 -> EmptySection("Explorar", "Aquí aparecerán juegos, vídeos y creadores cuando la comunidad publique contenido.")
-                2 -> EmptySection("Crear contenido", "La publicación de vídeos y clips estará disponible cuando conectemos el sistema de subida.")
-                3 -> EmptySection("Directos", "Todavía no hay transmisiones en vivo.")
-                else -> EmptySection("Tu perfil", "Inicia sesión para crear tu perfil de Social Arcade.")
+                0 -> HomeScreen()
+                1 -> ExploreScreen()
+                2 -> CreateScreen()
+                3 -> LiveScreen()
+                else -> ProfileScreen()
             }
         }
     }
 }
 
 @Composable
-private fun EmptyFeed() {
+private fun BrandHeader() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                contentDescription = "Social Arcade logo",
+                modifier = Modifier.size(42.dp)
+            )
+            Column {
+                Text("SOCIAL ARCADE", color = ArcadeText, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                Text("PLAY. SHARE. CONNECT.", color = ArcadeCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+            }
+        }
+        Surface(shape = RoundedCornerShape(50), color = ArcadeSurfaceAlt) {
+            Text("◈  Coin  0", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = ArcadeGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen() {
+    var feedMode by remember { mutableIntStateOf(0) }
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.padding(start = 4.dp)) {
+        listOf("Para ti", "Siguiendo").forEachIndexed { index, label ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    label,
+                    color = if (feedMode == index) ArcadeText else ArcadeMuted,
+                    fontWeight = if (feedMode == index) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.clickable { feedMode = index }
+                )
+                if (feedMode == index) Spacer(Modifier.padding(top = 4.dp).width(30.dp).height(2.dp).background(ArcadeCyan))
+            }
+        }
+    }
+    EmptyState(
+        symbol = "▶",
+        title = if (feedMode == 0) "Tu feed empieza aquí" else "Aún no sigues creadores",
+        message = if (feedMode == 0)
+            "Los vídeos públicos de la comunidad aparecerán aquí en formato vertical."
+        else
+            "Cuando sigas a tus creadores favoritos, sus publicaciones aparecerán en esta sección."
+    )
+}
+
+@Composable
+private fun ExploreScreen() {
+    var query by remember { mutableStateOf("") }
+    val categories = listOf("Roblox", "Minecraft", "Acción", "Aventura", "Simulación", "Estrategia", "Indie", "Directos")
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Explorar", color = ArcadeText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Surface(color = ArcadeSurface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
+                Text("⌕", color = ArcadeCyan, fontSize = 20.sp)
+                Spacer(Modifier.width(10.dp))
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = ArcadeText),
+                    decorationBox = { inner ->
+                        Box {
+                            if (query.isEmpty()) Text("Buscar juegos, creadores y comunidades", color = ArcadeMuted, fontSize = 13.sp)
+                            inner()
+                        }
+                    }
+                )
+            }
+        }
+        Text("Categorías de juegos", color = ArcadeText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        categories.filter { it.contains(query, ignoreCase = true) }.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                pair.forEach { category ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = ArcadeSurfaceAlt),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).clickable { query = category }
+                    ) {
+                        Text(category, color = ArcadeText, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        Text("Todavía no hay publicaciones. Las recomendaciones aparecerán cuando existan contenidos públicos reales.", color = ArcadeMuted, fontSize = 12.sp, lineHeight = 18.sp)
+    }
+}
+
+@Composable
+private fun CreateScreen() {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Crear publicación", color = ArcadeText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Comparte algo de tu mundo gamer.", color = ArcadeMuted, fontSize = 14.sp)
+        FeatureCard("▣", "Vídeo o clip", "Publica momentos de tus partidas en formato vertical.")
+        FeatureCard("▧", "Imagen", "Comparte capturas, diseños y novedades de tus juegos.")
+        FeatureCard("✎", "Publicación", "Escribe una actualización para tu comunidad.")
+        Surface(color = ArcadeSurface, shape = RoundedCornerShape(14.dp)) {
+            Text(
+                "La subida de archivos se habilitará al conectar el almacenamiento seguro y tu cuenta.",
+                color = ArcadeMuted,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(14.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiveScreen() {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Directos", color = ArcadeText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Surface(color = ArcadeSurfaceAlt, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("◉  En vivo", color = ArcadeMagenta, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Encuentra partidas y conversa con otros jugadores en tiempo real.", color = ArcadeMuted, fontSize = 13.sp, lineHeight = 19.sp)
+            }
+        }
+        EmptyState("◉", "No hay directos todavía", "Cuando los creadores inicien transmisiones públicas, aparecerán aquí.")
+    }
+}
+
+@Composable
+private fun ProfileScreen() {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            modifier = Modifier
-                .size(92.dp)
-                .background(ArcadeSurface, RoundedCornerShape(28.dp)),
+            modifier = Modifier.size(84.dp).background(ArcadeSurfaceAlt, RoundedCornerShape(42.dp)),
             contentAlignment = Alignment.Center
-        ) {
-            Text("▶", color = ArcadeCyan, fontSize = 38.sp, fontWeight = FontWeight.Black)
-        }
-        Spacer(Modifier.size(22.dp))
-        Text("Tu feed empieza aquí", color = ArcadeText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text(
-            "Todavía no hay vídeos. Cuando los creadores publiquen,\naparecerán aquí en formato vertical.",
-            color = ArcadeMuted,
-            fontSize = 13.sp,
-            lineHeight = 20.sp
-        )
-        Spacer(Modifier.size(22.dp))
+        ) { Text("●", color = ArcadeCyan, fontSize = 36.sp) }
+        Spacer(Modifier.height(16.dp))
+        Text("Tu perfil", color = ArcadeText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Inicia sesión para crear tu identidad gamer.", color = ArcadeMuted, fontSize = 13.sp)
+        Spacer(Modifier.height(16.dp))
         Button(
             onClick = { },
-            colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground),
-            shape = RoundedCornerShape(14.dp)
+            enabled = false,
+            colors = ButtonDefaults.buttonColors(disabledContainerColor = ArcadeSurfaceAlt, disabledContentColor = ArcadeMuted)
+        ) { Text("Continuar con Google · Próximamente") }
+        Text("Tu perfil y tus publicaciones serán independientes de otras aplicaciones.", color = ArcadeMuted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun FeatureCard(symbol: String, title: String, description: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = ArcadeSurface), shape = RoundedCornerShape(15.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Descubrir Social Arcade", fontWeight = FontWeight.Bold)
+            Text(symbol, color = ArcadeCyan, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, color = ArcadeText, fontWeight = FontWeight.Bold)
+                Text(description, color = ArcadeMuted, fontSize = 12.sp, lineHeight = 17.sp)
+            }
         }
     }
 }
 
 @Composable
-private fun EmptySection(title: String, message: String) {
+private fun EmptyState(symbol: String, title: String, message: String) {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(bottom = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(title, color = ArcadeText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.size(10.dp))
-        Text(message, color = ArcadeMuted, fontSize = 14.sp, lineHeight = 21.sp)
+        Box(
+            modifier = Modifier.size(86.dp).background(ArcadeSurface, RoundedCornerShape(26.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(symbol, color = ArcadeCyan, fontSize = 34.sp, fontWeight = FontWeight.Black)
+        }
+        Spacer(Modifier.height(20.dp))
+        Text(title, color = ArcadeText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(message, color = ArcadeMuted, fontSize = 13.sp, lineHeight = 20.sp)
     }
 }
