@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -141,8 +141,7 @@ private fun EmptyFeed() {
         Spacer(Modifier.size(22.dp))
         Text("Tu feed empieza aquí", color = ArcadeText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         Text(
-            "Todavía no hay vídeos. Cuando los creadores publiquen,
-aparecerán aquí en formato vertical.",
+            "Todavía no hay vídeos. Cuando los creadores publiquen,\naparecerán aquí en formato vertical.",
             color = ArcadeMuted,
             fontSize = 13.sp,
             lineHeight = 20.sp
