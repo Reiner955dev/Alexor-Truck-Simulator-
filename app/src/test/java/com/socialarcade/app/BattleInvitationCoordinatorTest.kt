@@ -8,8 +8,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class BattleInvitationCoordinatorTest {
-    private fun invite(id: String, sender: String = "creator-$id", expires: Long = 10_000L) =
-        BattleInvitation(id, sender, "receiver", 100L, expires)
+    private fun invite(id: String, sender: String = "creator-$id", expires: Long = 10_000L, receiver: String = "receiver") =
+        BattleInvitation(id, sender, receiver, 100L, expires)
 
     @Test fun multipleInvitesAreQueuedWithoutDuplicates() {
         val coordinator = BattleInvitationCoordinator()
@@ -64,6 +64,15 @@ class BattleInvitationCoordinatorTest {
         assertTrue(coordinator.respond("a", false, 300L).accepted)
         coordinator.send(invite("b"), 300L)
         assertTrue(coordinator.respond("b", true, 400L).accepted)
+    }
+
+
+    @Test fun differentCreatorsCanHostBattlesAtTheSameTime() {
+        val coordinator = BattleInvitationCoordinator()
+        coordinator.send(invite("a", receiver = "receiver-a"), 200L)
+        coordinator.send(invite("b", receiver = "receiver-b"), 200L)
+        assertTrue(coordinator.respond("a", true, 300L).accepted)
+        assertTrue(coordinator.respond("b", true, 300L).accepted)
     }
 
     @Test fun onlyCurrentBattleCanBeEnded() {
