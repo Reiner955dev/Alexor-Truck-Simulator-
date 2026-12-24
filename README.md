@@ -1,5 +1,7 @@
 # Social Arcade
 
+![Social Arcade brand logo](brand/social-arcade-logo.svg)
+
 **Social Arcade** is an Android-first social gaming platform combining short-form vertical video discovery with gaming communities and live streaming.
 
 > **Tagline:** Play. Share. Connect.
