@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.unit.offset
+import androidx.compose.foundation.layout.offset
 import android.os.Bundle
 import android.content.Intent
 import android.app.Activity
