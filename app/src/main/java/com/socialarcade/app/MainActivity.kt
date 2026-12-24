@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -94,9 +96,16 @@ private fun SocialArcadeApp() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
-                    Text("SOCIAL ARCADE", color = ArcadeText, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                    Text("PLAY. SHARE. CONNECT.", color = ArcadeCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                        contentDescription = "Social Arcade logo",
+                        modifier = Modifier.size(42.dp)
+                    )
+                    Column {
+                        Text("SOCIAL ARCADE", color = ArcadeText, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                        Text("PLAY. SHARE. CONNECT.", color = ArcadeCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    }
                 }
                 Surface(shape = RoundedCornerShape(50), color = ArcadeSurface) {
                     Text("Coin  0", modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), color = Color(0xFFFFD34E), fontWeight = FontWeight.Bold, fontSize = 12.sp)
