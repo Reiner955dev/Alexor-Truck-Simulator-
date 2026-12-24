@@ -208,6 +208,7 @@ private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: St
     }
 }
 
+@Composable
 private fun MainAppShell() {
     val context = androidx.compose.ui.platform.LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
