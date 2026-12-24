@@ -29,22 +29,22 @@ strings.write_text(stx, encoding="utf-8")
 gradle_file = Path("upstream/Amethyst-Android/app_pojavlauncher/build.gradle")
 gradle_text = gradle_file.read_text(encoding="utf-8")
 gradle_text, debug_name_count = re.subn(
-    r'(resValue\s+"string",\s+"app_name",\s+)"Amethyst \(Debug\)"',
+    r'(resValue\s+"string",\s+"app_name",\s+)"(?:Amethyst \(Debug\)|NovaReal Launcher)"',
     r'\1"NovaReal Launcher"',
     gradle_text,
 )
 gradle_text, debug_short_count = re.subn(
-    r'(resValue\s+"string",\s+"app_short_name",\s+)"Amethyst \(Debug\)"',
+    r'(resValue\s+"string",\s+"app_short_name",\s+)"(?:Amethyst \(Debug\)|NovaReal Launcher)"',
     r'\1"NovaReal Launcher"',
     gradle_text,
 )
 gradle_text, release_name_count = re.subn(
-    r'(resValue\s+"string",\s+"app_name",\s+)"Amethyst"',
+    r'(resValue\s+"string",\s+"app_name",\s+)"(?:Amethyst|NovaReal Launcher)"',
     r'\1"NovaReal Launcher"',
     gradle_text,
 )
 gradle_text, release_short_count = re.subn(
-    r'(resValue\s+"string",\s+"app_short_name",\s+)"Amethyst"',
+    r'(resValue\s+"string",\s+"app_short_name",\s+)"(?:Amethyst|NovaReal Launcher)"',
     r'\1"NovaReal Launcher"',
     gradle_text,
 )
@@ -135,85 +135,17 @@ for item in items:
 st = st[:match.start(2)] + body + st[match.end(2):]
 styles.write_text(st, encoding="utf-8")
 
-print("NovaReal landscape-first branding, menu layout, app labels and adaptive icons applied.")
+print("No# Add a clear ANTI-LAG ULTRA heading to the existing video settings.
+# This groups existing renderer/performance preferences only; it adds no fake controls
+# and does not alter Minecraft ownership, account authentication, or download checks.
+video_prefs = ROOT / "res/xml/pref_video.xml"
+video_text = video_prefs.read_text(encoding="utf-8")
+old_category = '<PreferenceCategory android:title="@string/preference_category_video" >'
+new_category = '<PreferenceCategory android:title="ANTI-LAG ULTRA" >'
+if old_category in video_text:
+    video_text = video_text.replace(old_category, new_category, 1)
+elif new_category not in video_text:
+    raise SystemExit("Video settings category anchor not found; refusing partial patch")
+video_prefs.write_text(video_text, encoding="utf-8")
 
-# Restore the intended offline/local-account flow. Creating a local username
-# must not be gated by ownership of Minecraft Java on a Microsoft account.
-auth_select = Path("upstream/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SelectAuthFragment.java")
-auth_text = auth_select.read_text(encoding="utf-8")
-old_local_click = 'mLocalButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity(), () -> Tools.swapFragment(requireActivity(), LocalLoginFragment.class, LocalLoginFragment.TAG, null)));'
-new_local_click = 'mLocalButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), LocalLoginFragment.class, LocalLoginFragment.TAG, null));'
-if old_local_click in auth_text:
-    auth_text = auth_text.replace(old_local_click, new_local_click, 1)
-elif new_local_click not in auth_text:
-    raise SystemExit("Local account selection handler anchor not found")
-auth_text = auth_text.replace('import static net.kdt.pojavlaunch.Tools.hasNoOnlineProfileDialog;\n\n', '')
-auth_select.write_text(auth_text, encoding="utf-8")
-
-local_login = Path("upstream/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/LocalLoginFragment.java")
-local_text = local_login.read_text(encoding="utf-8")
-local_text = local_text.replace('import static net.kdt.pojavlaunch.Tools.hasOnlineProfile;\n\n', '')
-old_guard = '''        // This is overkill but meh
-        if (!hasOnlineProfile()){
-            Tools.swapFragment(requireActivity(), MainMenuFragment.class, MainMenuFragment.TAG, null);
-        }
-'''
-if old_guard in local_text:
-    local_text = local_text.replace(old_guard, '', 1)
-elif 'if (!hasOnlineProfile())' in local_text:
-    raise SystemExit("Unexpected local-login account guard; refusing unsafe partial patch")
-local_login.write_text(local_text, encoding="utf-8")
-
-
-# Allow a local profile to install a missing version when internet is available.
-downloader = Path("upstream/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java")
-dt = downloader.read_text(encoding="utf-8")
-start = dt.find("                if(isLocalProfile || !isOnline) {")
-end_marker = "                }\n            }catch (Exception e) {"
-end = dt.find(end_marker, start)
-if start < 0 or end < 0:
-    raise SystemExit("MinecraftDownloader version-check block not found; refusing partial patch")
-replacement = """                if (isLocalProfile || !isOnline) {
-                    try {
-                        File json = new File(Tools.DIR_HOME_VERSION,
-                                realVersion + File.separator + realVersion + ".json");
-                        if (!json.isFile() || !json.canRead() || json.length() == 0) {
-                            throw new FileNotFoundException("Missing version metadata: " + json);
-                        }
-                        JMinecraftVersionList.Version installed = Tools.GLOBAL_GSON.fromJson(
-                                Tools.read(json.getAbsolutePath()), JMinecraftVersionList.Version.class);
-                        if (installed == null) throw new IOException("Invalid version metadata: " + json);
-                        if (Tools.isValidString(installed.inheritsFrom)) {
-                            File parent = new File(Tools.DIR_HOME_VERSION, installed.inheritsFrom
-                                    + File.separator + installed.inheritsFrom + ".json");
-                            if (!parent.isFile() || !parent.canRead() || parent.length() == 0) {
-                                throw new FileNotFoundException("Missing inherited version metadata: " + parent);
-                            }
-                        }
-                        listener.onDownloadDone();
-                    } catch (Exception missingVersion) {
-                        if (!isOnline) throw new IOException("Minecraft " + realVersion
-                                + " is not installed completely. Connect to the internet to install it.", missingVersion);
-                        JMinecraftVersionList.Version installInfo = version != null ? version
-                                : AsyncMinecraftDownloader.getListedVersion(
-                                        AsyncMinecraftDownloader.normalizeVersionId(realVersion));
-                        if (installInfo == null) throw new IOException(
-                                "Version " + realVersion + " is absent from the official version manifest.", missingVersion);
-                        downloadGame(activity, installInfo, realVersion);
-                        listener.onDownloadDone();
-                    }
-                } else {
-                    JMinecraftVersionList.Version installInfo = version != null ? version
-                            : AsyncMinecraftDownloader.getListedVersion(
-                                    AsyncMinecraftDownloader.normalizeVersionId(realVersion));
-                    if (installInfo == null) throw new IOException(
-                            "Version " + realVersion + " is absent from the official version manifest.");
-                    downloadGame(activity, installInfo, realVersion);
-                    listener.onDownloadDone();
-                }"""
-dt = dt.substring(0, start) + replacement + dt.substring(end);
-downloader.write_text(dt, encoding="utf-8")
-
-print("Missing Minecraft versions install automatically when online; offline mode requires complete local files.")
-
-print("Local/offline account creation no longer requires a Microsoft-owned Java account.")
+print("NovaReal branding and ANTI-LAG ULTRA heading applied; original Amethyst account/download checks preserved.")
