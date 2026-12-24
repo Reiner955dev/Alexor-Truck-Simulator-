@@ -1,24 +1,32 @@
-# Social Arcade Creator Studio
+# Social Arcade — Creator Studio integrado
 
-Social Arcade will ship two Android applications from one repository:
+Creator Studio y el centro de transmisiones forman parte de la aplicación Social Arcade (com.socialarcade.app). No se requiere instalar una segunda APK para iniciar o administrar directos.
 
-- Social Arcade (com.socialarcade.app): viewer, community, profile and publishing experience.
-- Social Arcade Studio (com.socialarcade.studio): creator workspace for content management, analytics, moderation and live-stream preparation.
+## Experiencia de directo
+- Entrada desde el menú del perfil y la pestaña Directos.
+- Cambio a orientación horizontal al entrar y restauración de orientación al salir.
+- Diseño de transmisión con área principal y chat lateral.
+- Panel de herramientas para título, categoría, privacidad, moderación y controles.
+- La interfaz actual es una base visual. No simula transmisiones ni mensajes reales.
 
-Both clients are designed to use the same Social Arcade backend and Google identity provider. Neither APK may contain service-role keys or privileged credentials. Studio uses the signed-in user's access token; creator and moderator operations must be authorized server-side.
+## Fases pendientes de integración
+1. Backend dedicado de Social Arcade y configuración segura.
+2. Google OAuth, correo, sesiones y reserva única de @usuario.
+3. Perfiles, seguidores, feed y búsqueda.
+4. Subida de medios, almacenamiento privado, publicaciones y hashtags.
+5. Chat de directos en tiempo real, historial, límites y moderación.
+6. Vídeo en vivo con proveedor de streaming, ingestión, reproducción y reconexión.
+7. Roles de creador/moderador, reportes, bloqueo y seguridad.
+8. Notificaciones, analíticas, Coin como reacción y herramientas de comunidad.
+9. Pruebas Android, accesibilidad, rendimiento, seguridad y publicación.
 
-The Studio dashboard currently contains presentation scaffolding only. Authentication, API calls, analytics, uploads, moderation actions and live streaming remain pending until the dedicated Social Arcade backend exists and is configured.
+## Arquitectura y seguridad
+- Crear un proyecto Supabase independiente para Social Arcade. No modificar LinErse ni el proyecto antiguo de simulador.
+- Google puede ser el proveedor de inicio de sesión en ambas apps, pero los datos de Social Arcade se mantienen independientes.
+- Si se requiere exactamente el mismo identificador de usuario entre productos, se debe definir una estrategia central de identidad antes de conectar Auth.
+- Activar RLS en todas las tablas. No incluir claves service-role en APK.
+- Usar buckets privados y URLs firmadas para medios.
+- Supabase Realtime sirve para eventos y mensajes, no para transportar vídeo en directo. El vídeo necesita un proveedor de streaming dedicado.
 
-## Backend requirements
-
-- Dedicated Social Arcade Supabase project (not LinErse and not the legacy truck-simulator project).
-- Google OAuth configured for both Android application IDs and redirect URIs.
-- Stable identity strategy. If one shared Supabase user ID across apps is required, use one central Auth project and separate application data schemas/services. Signing into two independent Supabase projects with the same Google account creates different project-local user IDs.
-- Short-lived user sessions and refresh-token handling.
-- RLS on all user data; creator and moderator privileges checked server-side.
-- Private media buckets, signed upload/download URLs, moderation status and abuse reporting.
-- Separate live-stream provider/ingest service; Supabase Realtime alone is not a video broadcast server.
-
-## Build
-
-Run gradle :app:assembleDebug :creator-studio:assembleDebug.
+## Compilación
+La compilación Android publica únicamente la APK principal: gradle --no-daemon :app:assembleDebug
