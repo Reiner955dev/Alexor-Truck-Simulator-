@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -546,6 +547,7 @@ private fun TextButtonLike(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun LiveScreen(onExit: () -> Unit) {
+    BackHandler { onExit() }
     var chatDraft by remember { mutableStateOf("") }
     var showTools by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxSize().background(ArcadeBackground), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -571,8 +573,8 @@ private fun LiveScreen(onExit: () -> Unit) {
                 Button(onClick = { showTools = !showTools }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText)) {
                     Text(if (showTools) "Ocultar herramientas" else "Herramientas")
                 }
-                Button(onClick = { }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White)) {
-                    Text("Iniciar directo")
+                Button(onClick = { }, enabled = false, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White, disabledContainerColor = ArcadeSurfaceAlt, disabledContentColor = ArcadeMuted)) {
+                    Text("Streaming pendiente")
                 }
             }
             if (showTools) Text("Título · categoría · privacidad · moderadores · bloquear usuarios · reportar. Acciones reales pendientes de backend.", color = ArcadeMuted, fontSize = 10.sp)
@@ -587,7 +589,7 @@ private fun LiveScreen(onExit: () -> Unit) {
                 Surface(color = ArcadeBackground, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
                     BasicTextField(value = chatDraft, onValueChange = { chatDraft = it }, singleLine = true, modifier = Modifier.padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (chatDraft.isEmpty()) Text("Escribe un mensaje…", color = ArcadeMuted, fontSize = 10.sp); inner() } })
                 }
-                Button(onClick = { chatDraft = "" }, enabled = chatDraft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) { Text("Enviar") }
+                Button(onClick = { }, enabled = false, colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground, disabledContainerColor = ArcadeSurfaceAlt, disabledContentColor = ArcadeMuted)) { Text("Chat pendiente") }
             }
         }
     }
