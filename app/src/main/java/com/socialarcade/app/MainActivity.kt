@@ -576,65 +576,101 @@ private fun TextButtonLike(label: String, onClick: () -> Unit) {
 @Composable
 private fun LiveScreen(onExit: () -> Unit) {
     BackHandler { onExit() }
-    var chatDraft by remember { mutableStateOf("") }
-    var showTools by remember { mutableStateOf(false) }
-    var tapPoints by remember { mutableIntStateOf(0) }
-    Row(Modifier.fillMaxSize().background(ArcadeBackground), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(Modifier.weight(2.2f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var title by rememberSaveable { mutableStateOf("") }
+    var mode by rememberSaveable { mutableStateOf("Gaming") }
+    var game by rememberSaveable { mutableStateOf("Roblox") }
+    var showTools by rememberSaveable { mutableStateOf(false) }
+    var showModerators by rememberSaveable { mutableStateOf(false) }
+    var moderator by rememberSaveable { mutableStateOf("") }
+    var notice by rememberSaveable { mutableStateOf("") }
+    var points by rememberSaveable { mutableIntStateOf(0) }
+    var enabledTools by rememberSaveable { mutableStateOf(setOf("Chat", "Reacciones", "Contador TAP")) }
+    val games = listOf("Roblox", "Minecraft", "Free Fire", "Fortnite", "Brawl Stars", "Among Us")
+    val tools = listOf("Chat", "Reacciones", "Contador TAP", "Encuestas", "Preguntas", "Meta de audiencia", "Alertas", "Moderadores", "Bloquear usuarios", "Filtro de palabras", "Modo lento", "Invitar participante", "Compartir pantalla")
+    Row(Modifier.fillMaxSize().background(ArcadeBackground).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(Modifier.weight(2.1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text("SOCIAL ARCADE LIVE", color = ArcadeCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                    Text("Centro de transmisión", color = ArcadeText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("SOCIAL ARCADE LIVE STUDIO", color = ArcadeCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text("Prepara tu transmisión", color = ArcadeText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("‹ Salir", color = ArcadeText, modifier = Modifier.clickable(onClick = onExit).padding(8.dp))
+                Text("‹ Salir", color = ArcadeText, modifier = Modifier.clickable(onClick = onExit).padding(7.dp))
             }
-            Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("◉", color = ArcadeMagenta, fontSize = 42.sp)
-                    Text("Vista de transmisión", color = ArcadeText, fontWeight = FontWeight.Bold)
-                    Text("La cámara, el juego o la captura aparecerán aquí al conectar el motor de streaming.", color = ArcadeMuted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 18.dp))
-                }
-                Surface(color = Color.Black.copy(alpha = 0.72f), shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
-                    Text("● PREPARACIÓN", color = ArcadeMagenta, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
-                }
-                Surface(color = Color.Black.copy(alpha = 0.72f), shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)) {
-                    Text("♥ $tapPoints TAP   ◈ 0 COINS", color = ArcadeGold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf("Gaming", "Cámara", "Charlando").forEach { item ->
+                    Surface(color = if (mode == item) ArcadeCyan.copy(alpha = 0.18f) else ArcadeSurface, shape = RoundedCornerShape(9.dp), modifier = Modifier.weight(1f).clickable { mode = item }) {
+                        Text(item, color = if (mode == item) ArcadeCyan else ArcadeMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 9.dp))
+                    }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = { showTools = !showTools }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText)) {
-                    Text(if (showTools) "Ocultar herramientas" else "Herramientas")
+            Surface(color = ArcadeSurface, shape = RoundedCornerShape(9.dp), modifier = Modifier.fillMaxWidth()) {
+                BasicTextField(value = title, onValueChange = { title = it.take(80) }, singleLine = true, modifier = Modifier.padding(11.dp).fillMaxWidth(), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (title.isBlank()) Text("Título de tu directo", color = ArcadeMuted, fontSize = 10.sp); inner() } })
+            }
+            if (mode == "Gaming") {
+                Text("CATÁLOGO DE JUEGOS", color = ArcadeText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                games.chunked(3).forEach { group ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                        group.forEach { item ->
+                            Surface(color = if (game == item) ArcadeCyan.copy(alpha = 0.2f) else ArcadeSurfaceAlt, shape = RoundedCornerShape(8.dp), modifier = Modifier.weight(1f).clickable { game = item }) {
+                                Column(Modifier.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(when (item) { "Roblox" -> "▣"; "Minecraft" -> "▦"; "Free Fire" -> "🔥"; "Fortnite" -> "◈"; "Brawl Stars" -> "★"; else -> "●" }, color = ArcadeCyan, fontSize = 17.sp)
+                                    Text(item, color = ArcadeText, fontSize = 8.sp)
+                                }
+                            }
+                        }
+                    }
                 }
-                Button(onClick = { }, enabled = false, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White, disabledContainerColor = ArcadeSurfaceAlt, disabledContentColor = ArcadeMuted)) {
-                    Text("Streaming pendiente")
+                Text("Portada oficial del juego: pendiente de conectar el catálogo de imágenes.", color = ArcadeMuted, fontSize = 8.sp)
+            } else {
+                Text(if (mode == "Cámara") "Modo cámara: transmisión desde el dispositivo." else "Modo charlando: conversación con la comunidad.", color = ArcadeMuted, fontSize = 10.sp)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (mode == "Gaming") "▣" else "◎", color = ArcadeMagenta, fontSize = 36.sp)
+                    Text(if (mode == "Gaming") "Captura del juego" else if (mode == "Cámara") "Vista previa de cámara" else "Modo charlando", color = ArcadeText, fontWeight = FontWeight.Bold)
+                    Text("La vista real necesita integrar captura y streaming.", color = ArcadeMuted, fontSize = 9.sp)
+                }
+                Surface(color = Color.Black.copy(alpha = 0.7f), shape = RoundedCornerShape(40.dp), modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) { Text("● PREPARACIÓN", color = ArcadeMagenta, fontSize = 8.sp, modifier = Modifier.padding(7.dp)) }
+                Surface(color = Color.Black.copy(alpha = 0.7f), shape = RoundedCornerShape(40.dp), modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) { Text("♥ " + points + " TAP  ◈ 0 COINS", color = ArcadeGold, fontSize = 8.sp, modifier = Modifier.padding(7.dp)) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { showTools = !showTools }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText)) { Text("Herramientas", fontSize = 9.sp) }
+                Button(onClick = { showModerators = !showModerators }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText)) { Text("Moderadores", fontSize = 9.sp) }
+                Button(onClick = { notice = if (title.isBlank()) "Escribe un título para el directo." else "Configuración lista. Para emitir en tiempo real falta integrar el motor de streaming y el servidor." }, modifier = Modifier.weight(1.2f), colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White)) { Text("Iniciar LIVE", fontSize = 9.sp) }
+            }
+            if (showTools) {
+                Text("AÑADIR HERRAMIENTAS", color = ArcadeText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                tools.chunked(4).forEach { group ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
+                        group.forEach { item ->
+                            val active = enabledTools.contains(item)
+                            Surface(color = if (active) ArcadeCyan.copy(alpha = 0.16f) else ArcadeSurface, shape = RoundedCornerShape(6.dp), modifier = Modifier.weight(1f).clickable { enabledTools = if (active) enabledTools - item else enabledTools + item }) {
+                                Text((if (active) "✓ " else "+ ") + item, color = if (active) ArcadeCyan else ArcadeMuted, fontSize = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 6.dp, horizontal = 1.dp))
+                            }
+                        }
+                        repeat(4 - group.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
-            if (showTools) Text("Título · categoría · privacidad · moderadores · bloquear usuarios · reportar. Acciones reales pendientes de backend.", color = ArcadeMuted, fontSize = 10.sp)
+            if (showModerators) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Surface(color = ArcadeSurface, shape = RoundedCornerShape(7.dp), modifier = Modifier.weight(1f)) {
+                        BasicTextField(value = moderator, onValueChange = { moderator = it.take(24) }, singleLine = true, modifier = Modifier.padding(8.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (moderator.isBlank()) Text("@usuario moderador", color = ArcadeMuted, fontSize = 8.sp); inner() } })
+                    }
+                    Text("Añadir", color = ArcadeCyan, fontSize = 9.sp, modifier = Modifier.clickable { notice = if (moderator.isBlank()) "Escribe un usuario." else "Invitación de moderador preparada para @" + moderator + ". La asignación real necesita backend." })
+                }
+            }
+            if (notice.isNotBlank()) Text(notice, color = ArcadeGold, fontSize = 8.sp, lineHeight = 11.sp)
         }
-        Column(Modifier.weight(1f).fillMaxSize().background(ArcadeSurface, RoundedCornerShape(16.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("CHAT EN VIVO", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("Los mensajes se mostrarán aquí en tiempo real al conectar el servicio de chat.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp)
-            Box(Modifier.weight(1f).fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                Text("Esperando conexión al directo…", color = ArcadeMuted, fontSize = 10.sp)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Surface(color = ArcadeBackground, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
-                    BasicTextField(value = chatDraft, onValueChange = { chatDraft = it }, singleLine = true, modifier = Modifier.padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (chatDraft.isEmpty()) Text("Escribe un mensaje…", color = ArcadeMuted, fontSize = 10.sp); inner() } })
-                }
-                Button(onClick = { }, enabled = false, colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground, disabledContainerColor = ArcadeSurfaceAlt, disabledContentColor = ArcadeMuted)) { Text("Chat pendiente") }
-            }
-            Button(
-                onClick = { tapPoints += 1 },
-                modifier = Modifier.fillMaxWidth().height(46.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White),
-                shape = RoundedCornerShape(13.dp)
-            ) {
-                Text("♥  TAP TAP  +1", fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-            }
-            Text("Cada toque suma 1 punto gratuito. Contador de demostración local; la sincronización en directo se conectará al backend.", color = ArcadeMuted, fontSize = 9.sp, lineHeight = 13.sp)
+        Column(Modifier.weight(0.9f).fillMaxSize().background(ArcadeSurface, RoundedCornerShape(13.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("CHAT EN VIVO", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Box(Modifier.weight(1f).fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Text("Los mensajes aparecerán al conectar el chat en tiempo real.", color = ArcadeMuted, fontSize = 8.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(7.dp)) }
+            Button(onClick = { points++ }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White)) { Text("♥ TAP TAP", fontSize = 9.sp) }
+            Text("Reacciones y chat sincronizados al conectar el backend.", color = ArcadeMuted, fontSize = 8.sp)
         }
     }
 }
+
 
 @Composable
 private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
