@@ -29,12 +29,14 @@ jobs:
           gradle-version: "8.9"
 
       - name: Assemble debug APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon :app:assembleDebug :creator-studio:assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: social-arcade-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: social-arcade-android-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            creator-studio/build/outputs/apk/debug/creator-studio-debug.apk
           if-no-files-found: error
           retention-days: 14
