@@ -25,7 +25,7 @@ java_dir = ROOT / "java/net/kdt/pojavlaunch/fragments"
 select_auth = java_dir / "SelectAuthFragment.java"
 patch_once(
     select_auth,
-    "import static net.kdt.pojavlaunch.Tools.hasNoOnlineProfileDialog;\\n",
+    "import static net.kdt.pojavlaunch.Tools.hasNoOnlineProfileDialog;\n",
     "",
     "remove online-profile gate import",
 )
@@ -39,16 +39,16 @@ patch_once(
 local_login = java_dir / "LocalLoginFragment.java"
 patch_once(
     local_login,
-    "import static net.kdt.pojavlaunch.Tools.hasOnlineProfile;\\n",
+    "import static net.kdt.pojavlaunch.Tools.hasOnlineProfile;\n",
     "",
     "remove online-profile check import",
 )
 patch_once(
     local_login,
-    "        // This is overkill but meh\\n"
-    "        if (!hasOnlineProfile()){\\n"
-    "            Tools.swapFragment(requireActivity(), MainMenuFragment.class, MainMenuFragment.TAG, null);\\n"
-    "        }\\n",
+    "        // This is overkill but meh\n"
+    "        if (!hasOnlineProfile()){\n"
+    "            Tools.swapFragment(requireActivity(), MainMenuFragment.class, MainMenuFragment.TAG, null);\n"
+    "        }\n",
     "",
     "remove forced redirect from local profile form",
 )
