@@ -164,4 +164,56 @@ elif 'if (!hasOnlineProfile())' in local_text:
     raise SystemExit("Unexpected local-login account guard; refusing unsafe partial patch")
 local_login.write_text(local_text, encoding="utf-8")
 
+
+# Allow a local profile to install a missing version when internet is available.
+downloader = Path("upstream/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java")
+dt = downloader.read_text(encoding="utf-8")
+start = dt.find("                if(isLocalProfile || !isOnline) {")
+end_marker = "                }\n            }catch (Exception e) {"
+end = dt.find(end_marker, start)
+if start < 0 or end < 0:
+    raise SystemExit("MinecraftDownloader version-check block not found; refusing partial patch")
+replacement = """                if (isLocalProfile || !isOnline) {
+                    try {
+                        File json = new File(Tools.DIR_HOME_VERSION,
+                                realVersion + File.separator + realVersion + ".json");
+                        if (!json.isFile() || !json.canRead() || json.length() == 0) {
+                            throw new FileNotFoundException("Missing version metadata: " + json);
+                        }
+                        JMinecraftVersionList.Version installed = Tools.GLOBAL_GSON.fromJson(
+                                Tools.read(json.getAbsolutePath()), JMinecraftVersionList.Version.class);
+                        if (installed == null) throw new IOException("Invalid version metadata: " + json);
+                        if (Tools.isValidString(installed.inheritsFrom)) {
+                            File parent = new File(Tools.DIR_HOME_VERSION, installed.inheritsFrom
+                                    + File.separator + installed.inheritsFrom + ".json");
+                            if (!parent.isFile() || !parent.canRead() || parent.length() == 0) {
+                                throw new FileNotFoundException("Missing inherited version metadata: " + parent);
+                            }
+                        }
+                        listener.onDownloadDone();
+                    } catch (Exception missingVersion) {
+                        if (!isOnline) throw new IOException("Minecraft " + realVersion
+                                + " is not installed completely. Connect to the internet to install it.", missingVersion);
+                        JMinecraftVersionList.Version installInfo = version != null ? version
+                                : AsyncMinecraftDownloader.getListedVersion(
+                                        AsyncMinecraftDownloader.normalizeVersionId(realVersion));
+                        if (installInfo == null) throw new IOException(
+                                "Version " + realVersion + " is absent from the official version manifest.", missingVersion);
+                        downloadGame(activity, installInfo, realVersion);
+                        listener.onDownloadDone();
+                    }
+                } else {
+                    JMinecraftVersionList.Version installInfo = version != null ? version
+                            : AsyncMinecraftDownloader.getListedVersion(
+                                    AsyncMinecraftDownloader.normalizeVersionId(realVersion));
+                    if (installInfo == null) throw new IOException(
+                            "Version " + realVersion + " is absent from the official version manifest.");
+                    downloadGame(activity, installInfo, realVersion);
+                    listener.onDownloadDone();
+                }"""
+dt = dt.substring(0, start) + replacement + dt.substring(end);
+downloader.write_text(dt, encoding="utf-8")
+
+print("Missing Minecraft versions install automatically when online; offline mode requires complete local files.")
+
 print("Local/offline account creation no longer requires a Microsoft-owned Java account.")
