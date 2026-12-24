@@ -120,7 +120,7 @@ private fun SocialArcadeApp() {
             onContinue = { stage = "app" },
             notice = "Vista previa beta: el registro y la reserva de @usuario aún necesitan el servidor."
         )
-        "app" -> MainAppShell()
+        "app" -> MainAppShell(displayName = displayName.trim(), handle = handle.trim())
         else -> AuthWelcomeScreen(
             onGoogle = { notice = "Google todavía no está conectado." },
             onEmail = { stage = "email" }
@@ -218,7 +218,7 @@ private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: St
 }
 
 @Composable
-private fun MainAppShell() {
+private fun MainAppShell(displayName: String, handle: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = context as? Activity
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -268,7 +268,7 @@ private fun MainAppShell() {
                     0 -> HomeScreen()
                     1 -> ExploreScreen()
                     2 -> CreateScreen()
-                    4 -> ProfileScreen(onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
+                    4 -> ProfileScreen(displayName = displayName, handle = handle, onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
                         selectedTab = 3
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
@@ -616,7 +616,7 @@ private fun LiveScreen(onExit: () -> Unit) {
 }
 
 @Composable
-private fun ProfileScreen(onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
+private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -633,8 +633,8 @@ private fun ProfileScreen(onStudio: () -> Unit, onSettings: () -> Unit, onLive: 
             Text("●", color = ArcadeCyan, fontSize = 36.sp)
         }
         Spacer(Modifier.height(16.dp))
-        Text("Tu perfil", color = ArcadeText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("@tu_usuario · Creador de Social Arcade", color = ArcadeMuted, fontSize = 12.sp)
+        Text(displayName.ifBlank { "Tu perfil" }, color = ArcadeText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("@${handle.ifBlank { "tu_usuario" }} · Creador de Social Arcade", color = ArcadeMuted, fontSize = 12.sp)
         Spacer(Modifier.height(20.dp))
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             FeatureCard("▣", "Publicaciones", "Tus vídeos y fotos")
