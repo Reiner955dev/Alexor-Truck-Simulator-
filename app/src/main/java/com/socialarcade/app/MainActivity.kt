@@ -558,9 +558,9 @@ private fun ProfileScreen(onStudio: () -> Unit, onLive: () -> Unit) {
         Text("Tu perfil", color = ArcadeText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("@tu_usuario · Creador de Social Arcade", color = ArcadeMuted, fontSize = 12.sp)
         Spacer(Modifier.height(20.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeatureCard("▣", "Publicaciones", "Tus vídeos y fotos").let { }
-            FeatureCard("◈", "Coin", "Tus reacciones").let { }
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FeatureCard("▣", "Publicaciones", "Tus vídeos y fotos")
+            FeatureCard("◈", "Coin", "Tus reacciones")
         }
         Spacer(Modifier.height(12.dp))
         Button(onClick = onStudio, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) {
