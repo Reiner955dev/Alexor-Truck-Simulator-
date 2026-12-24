@@ -135,7 +135,9 @@ for item in items:
 st = st[:match.start(2)] + body + st[match.end(2):]
 styles.write_text(st, encoding="utf-8")
 
-print("No# Add a clear ANTI-LAG ULTRA heading to the existing video settings.
+print("NovaReal landscape-first branding, menu layout, app labels and adaptive icons applied.")
+
+# Add a clear ANTI-LAG ULTRA heading to the existing video settings.
 # This groups existing renderer/performance preferences only; it adds no fake controls
 # and does not alter Minecraft ownership, account authentication, or download checks.
 video_prefs = ROOT / "res/xml/pref_video.xml"
