@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 private val ArcadeBackground = Color(0xFF080B1E)
 private val ArcadeSurface = Color(0xFF141A31)
@@ -78,12 +80,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SocialArcadeApp() {
-    var stage by remember { mutableStateOf("welcome") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var displayName by remember { mutableStateOf("") }
-    var handle by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("") }
+    var stage by rememberSaveable { mutableStateOf("welcome") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var displayName by rememberSaveable { mutableStateOf("") }
+    var handle by rememberSaveable { mutableStateOf("") }
+    var notice by rememberSaveable { mutableStateOf("") }
 
     when (stage) {
         "welcome" -> AuthWelcomeScreen(
@@ -118,7 +120,7 @@ private fun SocialArcadeApp() {
             onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' } },
             onBack = { stage = "signup" },
             onContinue = { stage = "app" },
-            notice = "Vista previa beta: el registro y la reserva de @usuario aún necesitan el servidor."
+            notice = "Vista previa de desarrollo: el registro y la reserva de @usuario aún necesitan el servidor."
         )
         "app" -> MainAppShell(displayName = displayName.trim(), handle = handle.trim())
         else -> AuthWelcomeScreen(
@@ -169,7 +171,7 @@ private fun EmailAuthScreen(
         Spacer(Modifier.height(24.dp))
         ArcadeInput(value = email, onValueChange = onEmailChange, hint = "Correo electrónico")
         Spacer(Modifier.height(12.dp))
-        ArcadeInput(value = password, onValueChange = onPasswordChange, hint = "Contraseña")
+        ArcadeInput(value = password, onValueChange = onPasswordChange, hint = "Contraseña", visualTransformation = PasswordVisualTransformation())
         Spacer(Modifier.height(18.dp))
         Button(onClick = onContinue, enabled = email.contains("@") && password.length >= 8, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
             Text(if (createAccount) "Continuar al perfil" else "Iniciar sesión", fontWeight = FontWeight.Bold)
@@ -201,18 +203,18 @@ private fun ProfileSetupScreen(
         Text("El identificador @usuario será único. Comprobaremos su disponibilidad antes de guardarlo.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(20.dp))
         Button(onClick = onContinue, enabled = displayName.trim().length >= 2 && handle.length >= 3, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
-            Text("Entrar a vista previa beta", fontWeight = FontWeight.Bold)
+            Text("Entrar a vista previa", fontWeight = FontWeight.Bold)
         }
         if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
     }
 }
 
 @Composable
-private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: String) {
+private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: String, visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None) {
     Surface(color = ArcadeSurface, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 17.dp)) {
             if (value.isEmpty()) Text(hint, color = ArcadeMuted, fontSize = 14.sp)
-            BasicTextField(value = value, onValueChange = onValueChange, singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.bodyMedium.copy(color = ArcadeText))
+            BasicTextField(value = value, onValueChange = onValueChange, singleLine = true, visualTransformation = visualTransformation, modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.bodyMedium.copy(color = ArcadeText))
         }
     }
 }
@@ -221,7 +223,7 @@ private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: St
 private fun MainAppShell(displayName: String, handle: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = context as? Activity
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("Inicio", "Explorar", "Crear", "Directos", "Perfil")
     val symbols = listOf("⌂", "⌕", "+", "◉", "●")
 
