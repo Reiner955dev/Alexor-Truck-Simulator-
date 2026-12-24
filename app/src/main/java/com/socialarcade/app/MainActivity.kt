@@ -550,6 +550,7 @@ private fun LiveScreen(onExit: () -> Unit) {
     BackHandler { onExit() }
     var chatDraft by remember { mutableStateOf("") }
     var showTools by remember { mutableStateOf(false) }
+    var tapPoints by remember { mutableIntStateOf(0) }
     Row(Modifier.fillMaxSize().background(ArcadeBackground), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(2.2f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -565,8 +566,11 @@ private fun LiveScreen(onExit: () -> Unit) {
                     Text("Vista de transmisión", color = ArcadeText, fontWeight = FontWeight.Bold)
                     Text("La cámara, el juego o la captura aparecerán aquí al conectar el motor de streaming.", color = ArcadeMuted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 18.dp))
                 }
-                Surface(color = Color.Black.copy(alpha = 0.65f), shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
+                Surface(color = Color.Black.copy(alpha = 0.72f), shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
                     Text("● PREPARACIÓN", color = ArcadeMagenta, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                }
+                Surface(color = Color.Black.copy(alpha = 0.72f), shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)) {
+                    Text("♥ $tapPoints TAP   ◈ 0 COINS", color = ArcadeGold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -591,6 +595,15 @@ private fun LiveScreen(onExit: () -> Unit) {
                 }
                 Button(onClick = { }, enabled = false, colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground, disabledContainerColor = ArcadeSurfaceAlt, disabledContentColor = ArcadeMuted)) { Text("Chat pendiente") }
             }
+            Button(
+                onClick = { tapPoints += 1 },
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = ArcadeMagenta, contentColor = Color.White),
+                shape = RoundedCornerShape(13.dp)
+            ) {
+                Text("♥  TAP TAP  +1", fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            }
+            Text("Cada toque suma 1 punto gratuito. Contador de demostración local; la sincronización en directo se conectará al backend.", color = ArcadeMuted, fontSize = 9.sp, lineHeight = 13.sp)
         }
     }
 }
