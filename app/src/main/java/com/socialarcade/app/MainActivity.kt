@@ -243,7 +243,10 @@ private fun MainAppShell() {
                 1 -> ExploreScreen()
                 2 -> CreateScreen()
                 3 -> LiveScreen()
-                4 -> ProfileScreen(onStudio = {\n                    val studioIntent = context.packageManager.getLaunchIntentForPackage("com.socialarcade.studio")\n                    if (studioIntent != null) context.startActivity(studioIntent) else selectedTab = 5\n                }, onLive = { selectedTab = 3 })
+                4 -> ProfileScreen(onStudio = {
+                    val studioIntent = context.packageManager.getLaunchIntentForPackage("com.socialarcade.studio")
+                    if (studioIntent != null) context.startActivity(studioIntent) else selectedTab = 5
+                }, onLive = { selectedTab = 3 })
                 else -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = { selectedTab = 3 })
             }
         }
