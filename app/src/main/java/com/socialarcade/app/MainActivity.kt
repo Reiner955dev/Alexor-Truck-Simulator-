@@ -403,6 +403,11 @@ private fun ExploreScreen() {
 @Composable
 private fun CreateScreen() {
     var selectedTool by rememberSaveable { mutableStateOf("Cámara") }
+    var captureMode by rememberSaveable { mutableStateOf("FOTO") }
+    var flashEnabled by rememberSaveable { mutableStateOf(false) }
+    var gridEnabled by rememberSaveable { mutableStateOf(false) }
+    var timerEnabled by rememberSaveable { mutableStateOf(false) }
+    var cameraFacing by rememberSaveable { mutableStateOf("Frontal") }
     var selectedEffect by rememberSaveable { mutableStateOf("Normal") }
     var selectedMedia by rememberSaveable { mutableStateOf<String?>(null) }
     var caption by rememberSaveable { mutableStateOf("") }
@@ -505,8 +510,8 @@ private fun CreateScreen() {
                         modifier = Modifier.size(76.dp).background(ArcadeSurfaceAlt, RoundedCornerShape(24.dp)),
                         contentAlignment = Alignment.Center
                     ) { Text("◎", color = ArcadeCyan, fontSize = 38.sp) }
-                    Text("Vista de cámara", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text("La cámara en directo y la grabación se activarán en el siguiente bloque.", color = ArcadeMuted, fontSize = 12.sp, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 28.dp))
+                    Text("Vista previa de cámara", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("La vista real necesita integrar CameraX y permisos del dispositivo.", color = ArcadeMuted, fontSize = 12.sp, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 28.dp))
                 }
             }
             Surface(
@@ -515,6 +520,35 @@ private fun CreateScreen() {
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
             ) {
                 Text("●  SOCIAL ARCADE CAMERA", color = ArcadeText, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+            }
+            Column(Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                listOf("Flash", "Temporizador", "Cuadrícula", "Formato", "Giro").forEach { tool ->
+                    val active = when (tool) { "Flash" -> flashEnabled; "Temporizador" -> timerEnabled; "Cuadrícula" -> gridEnabled; else -> false }
+                    Surface(color = Color.Black.copy(alpha = 0.55f), shape = RoundedCornerShape(9.dp), modifier = Modifier.clickable {
+                        when (tool) {
+                            "Flash" -> flashEnabled = !flashEnabled
+                            "Temporizador" -> timerEnabled = !timerEnabled
+                            "Cuadrícula" -> gridEnabled = !gridEnabled
+                            "Giro" -> cameraFacing = if (cameraFacing == "Frontal") "Trasera" else "Frontal"
+                            else -> publishNotice = "Formato vertical 9:16 seleccionado."
+                        }
+                    }) {
+                        Text(when (tool) { "Flash" -> if (flashEnabled) "⚡ ON" else "⚡"; "Temporizador" -> if (timerEnabled) "◷ ON" else "◷"; "Cuadrícula" -> if (gridEnabled) "▦ ON" else "▦"; "Formato" -> "9:16"; else -> "↻" }, color = if (active) ArcadeCyan else Color.White, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp))
+                    }
+                }
+                Text(cameraFacing, color = Color.White, fontSize = 8.sp)
+            }
+            if (gridEnabled) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+                    repeat(2) { Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.35f))) }
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            listOf("10 min", "60 s", "15 s", "FOTO", "TEXTO").forEach { mode ->
+                val active = captureMode == mode
+                Text(mode, color = if (active) ArcadeCyan else ArcadeMuted, fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.clickable { captureMode = mode }.padding(horizontal = 5.dp, vertical = 7.dp))
             }
         }
 
