@@ -32,8 +32,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Apply NovaReal interface layer
-        run: python3 branding/apply_branding.py
+      - name: Validate branding script syntax
+        run: python3 -m py_compile branding/apply_branding.py
+
+      - name: Apply NovaReal interface layer and verify idempotency
+        run: |
+          python3 branding/apply_branding.py
+          python3 branding/apply_branding.py
 
       - name: Generate language list
         working-directory: upstream/Amethyst-Android
@@ -126,11 +131,19 @@ jobs:
           print("NovaReal app label verified in APK resources.")
           PY
 
-      - name: Upload NovaReal APK
+      - name: Generate APK SHA-256 checksum
+        working-directory: upstream/Amethyst-Android
+        run: |
+          APK="app_pojavlauncher/build/outputs/apk/debug/NovaReal-Launcher.apk"
+          sha256sum "$APK" | tee "$APK.sha256"
+
+      - name: Upload NovaReal APK and checksum
         uses: actions/upload-artifact@v4
         with:
           name: NovaReal-Launcher-apk
-          path: upstream/Amethyst-Android/app_pojavlauncher/build/outputs/apk/debug/NovaReal-Launcher.apk
+          path: |
+            upstream/Amethyst-Android/app_pojavlauncher/build/outputs/apk/debug/NovaReal-Launcher.apk
+            upstream/Amethyst-Android/app_pojavlauncher/build/outputs/apk/debug/NovaReal-Launcher.apk.sha256
           if-no-files-found: error
           retention-days: 14
 
