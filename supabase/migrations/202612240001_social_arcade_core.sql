@@ -203,10 +203,20 @@ drop policy if exists "sa_reports_insert_own" on public.sa_reports;
 create policy "sa_reports_insert_own" on public.sa_reports
   for insert to authenticated with check (reporter_id = auth.uid());
 
-grant select, insert, update on public.sa_profiles to authenticated;
-grant select, insert, update, delete on public.sa_posts to authenticated;
+grant select on public.sa_profiles to authenticated;
+grant insert (user_id, username, display_name, bio, avatar_path, is_private) on public.sa_profiles to authenticated;
+grant update (username, display_name, bio, avatar_path, is_private, updated_at) on public.sa_profiles to authenticated;
+
+grant select, delete on public.sa_posts to authenticated;
+grant insert (author_id, post_type, caption, media_path, visibility) on public.sa_posts to authenticated;
+grant update (caption, media_path, visibility, updated_at) on public.sa_posts to authenticated;
+
 grant select, insert, delete on public.sa_follows to authenticated;
 grant select, insert, delete on public.sa_coin_reactions to authenticated;
-grant select, insert, update, delete on public.sa_comments to authenticated;
+
+grant select, delete on public.sa_comments to authenticated;
+grant insert (post_id, author_id, parent_comment_id, body) on public.sa_comments to authenticated;
+grant update (body) on public.sa_comments to authenticated;
+
 grant select, insert, delete on public.sa_blocks to authenticated;
 grant select, insert on public.sa_reports to authenticated;
