@@ -258,7 +258,7 @@ private fun MainAppShell(displayName: String, handle: String) {
                             selected = selectedTab == index,
                             onClick = {
                                 selectedTab = index
-                                activity?.requestedOrientation = if (index == 3) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                             },
                             icon = { Text(symbols[index], fontSize = 21.sp, fontWeight = FontWeight.Bold) },
                             label = { Text(label, fontSize = 10.sp) }
