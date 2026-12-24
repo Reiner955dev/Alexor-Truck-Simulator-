@@ -348,6 +348,9 @@ private fun CreateScreen() {
     var selectedTool by remember { mutableStateOf("Cámara") }
     var selectedEffect by remember { mutableStateOf("Normal") }
     var selectedMedia by remember { mutableStateOf<String?>(null) }
+    var caption by remember { mutableStateOf("") }
+    var selectedTags by remember { mutableStateOf(setOf<String>()) }
+    var publishNotice by remember { mutableStateOf("") }
     val context = androidx.compose.ui.platform.LocalContext.current
     val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
@@ -479,6 +482,34 @@ private fun CreateScreen() {
             modifier = Modifier.fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
+
+        if (selectedMedia != null) {
+            Text("Detalles de publicación", color = ArcadeText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Surface(color = ArcadeSurface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                BasicTextField(value = caption, onValueChange = { caption = it }, modifier = Modifier.fillMaxWidth().padding(12.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner ->
+                    Box { if (caption.isEmpty()) Text("Escribe una descripción...", color = ArcadeMuted, fontSize = 12.sp); inner() }
+                })
+            }
+            Text("Hashtags (" + selectedTags.size + "/7)", color = ArcadeMuted, fontSize = 11.sp)
+            val tagOptions = listOf("#Gaming", "#Roblox", "#Minecraft", "#Gamer", "#Gameplay", "#SocialArcade", "#Videojuegos")
+            tagOptions.chunked(4).forEach { rowTags ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    rowTags.forEach { tag ->
+                        val chosen = selectedTags.contains(tag)
+                        Surface(color = if (chosen) ArcadeCyan.copy(alpha = 0.18f) else ArcadeSurface, shape = RoundedCornerShape(9.dp), modifier = Modifier.weight(1f).clickable {
+                            selectedTags = if (chosen) selectedTags - tag else if (selectedTags.size < 7) selectedTags + tag else selectedTags
+                        }) {
+                            Text(tag, color = if (chosen) ArcadeCyan else ArcadeMuted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(vertical = 9.dp))
+                        }
+                    }
+                    repeat(4 - rowTags.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Button(onClick = { publishNotice = "Borrador preparado. La publicación real se activará al conectar el almacenamiento y la API." }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) {
+                Text("Continuar a publicar")
+            }
+            if (publishNotice.isNotBlank()) Text(publishNotice, color = ArcadeMuted, fontSize = 10.sp)
+        }
     }
 }
 
