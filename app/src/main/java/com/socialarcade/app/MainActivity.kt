@@ -73,6 +73,140 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SocialArcadeApp() {
+    var stage by remember { mutableStateOf("welcome") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var handle by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+
+    when (stage) {
+        "welcome" -> AuthWelcomeScreen(
+            onGoogle = { notice = "Google se conectará al proveedor compartido cuando se configure el OAuth seguro." },
+            onEmail = { stage = "email" }
+        )
+        "email" -> EmailAuthScreen(
+            email = email,
+            onEmailChange = { email = it },
+            password = password,
+            onPasswordChange = { password = it },
+            onBack = { stage = "welcome" },
+            onContinue = { notice = "El acceso por correo estará disponible al conectar el servicio de autenticación." },
+            onCreate = { stage = "signup" },
+            notice = notice
+        )
+        "signup" -> EmailAuthScreen(
+            email = email,
+            onEmailChange = { email = it },
+            password = password,
+            onPasswordChange = { password = it },
+            onBack = { stage = "welcome" },
+            onContinue = { stage = "profile" },
+            onCreate = { stage = "profile" },
+            notice = "Crea tu cuenta. La verificación se realizará con el servidor."
+        )
+        "profile" -> ProfileSetupScreen(
+            displayName = displayName,
+            onDisplayNameChange = { displayName = it },
+            handle = handle,
+            onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' } },
+            onBack = { stage = "signup" },
+            onContinue = { notice = "El nombre @usuario se comprobará en el servidor antes de reservarlo." },
+            notice = notice
+        )
+        else -> MainAppShell()
+    }
+}
+
+@Composable
+private fun AuthWelcomeScreen(onGoogle: () -> Unit, onEmail: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(ArcadeBackground).padding(horizontal = 26.dp, vertical = 34.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Image(painter = painterResource(id = R.drawable.ic_launcher_foreground), contentDescription = "Social Arcade", modifier = Modifier.size(92.dp))
+        Spacer(Modifier.height(18.dp))
+        Text("SOCIAL ARCADE", color = ArcadeText, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Text("PLAY. SHARE. CONNECT.", color = ArcadeCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Spacer(Modifier.height(38.dp))
+        Text("Tu mundo gamer empieza aquí", color = ArcadeText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Entra para descubrir vídeos, comunidades y creadores.", color = ArcadeMuted, fontSize = 13.sp, lineHeight = 20.sp)
+        Spacer(Modifier.height(28.dp))
+        Button(onClick = onGoogle, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF172033)), shape = RoundedCornerShape(14.dp)) {
+            Text("G  Continuar con Google", fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onEmail, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeSurfaceAlt, contentColor = ArcadeText), shape = RoundedCornerShape(14.dp)) {
+            Text("Iniciar sesión con correo", fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("Al continuar, aceptas las normas de la comunidad y la política de privacidad.", color = ArcadeMuted, fontSize = 10.sp, lineHeight = 15.sp)
+    }
+}
+
+@Composable
+private fun EmailAuthScreen(
+    email: String, onEmailChange: (String) -> Unit,
+    password: String, onPasswordChange: (String) -> Unit,
+    onBack: () -> Unit, onContinue: () -> Unit, onCreate: () -> Unit, notice: String
+) {
+    Column(modifier = Modifier.fillMaxSize().background(ArcadeBackground).padding(24.dp), verticalArrangement = Arrangement.Center) {
+        Text("‹  Volver", color = ArcadeCyan, modifier = Modifier.clickable(onClick = onBack).padding(bottom = 28.dp))
+        Text("Accede a tu cuenta", color = ArcadeText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("Usa tu correo y contraseña.", color = ArcadeMuted, fontSize = 13.sp)
+        Spacer(Modifier.height(24.dp))
+        ArcadeInput(value = email, onValueChange = onEmailChange, hint = "Correo electrónico")
+        Spacer(Modifier.height(12.dp))
+        ArcadeInput(value = password, onValueChange = onPasswordChange, hint = "Contraseña")
+        Spacer(Modifier.height(18.dp))
+        Button(onClick = onContinue, enabled = email.contains("@") && password.length >= 8, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
+            Text("Iniciar sesión", fontWeight = FontWeight.Bold)
+        }
+        Text("¿Primera vez aquí? Crear cuenta", color = ArcadeCyan, modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onCreate).padding(16.dp))
+        if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp)
+    }
+}
+
+@Composable
+private fun ProfileSetupScreen(
+    displayName: String, onDisplayNameChange: (String) -> Unit,
+    handle: String, onHandleChange: (String) -> Unit,
+    onBack: () -> Unit, onContinue: () -> Unit, notice: String
+) {
+    Column(modifier = Modifier.fillMaxSize().background(ArcadeBackground).padding(24.dp), verticalArrangement = Arrangement.Center) {
+        Text("‹  Volver", color = ArcadeCyan, modifier = Modifier.clickable(onClick = onBack).padding(bottom = 24.dp))
+        Text("Crea tu identidad", color = ArcadeText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("Elige cómo te verá la comunidad.", color = ArcadeMuted, fontSize = 13.sp)
+        Spacer(Modifier.height(24.dp))
+        ArcadeInput(value = displayName, onValueChange = onDisplayNameChange, hint = "Nombre visible")
+        Spacer(Modifier.height(12.dp))
+        Surface(color = ArcadeSurface, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp)) {
+                Text("@", color = ArcadeCyan, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                BasicTextField(value = handle, onValueChange = onHandleChange, singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.bodyLarge.copy(color = ArcadeText), decorationBox = { inner -> Box { if (handle.isEmpty()) Text("tu_usuario", color = ArcadeMuted); inner() } })
+            }
+        }
+        Text("El identificador @usuario será único. Comprobaremos su disponibilidad antes de guardarlo.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
+        Spacer(Modifier.height(20.dp))
+        Button(onClick = onContinue, enabled = displayName.trim().length >= 2 && handle.length >= 3, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
+            Text("Continuar", fontWeight = FontWeight.Bold)
+        }
+        if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+    }
+}
+
+@Composable
+private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: String) {
+    Surface(color = ArcadeSurface, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 17.dp)) {
+            if (value.isEmpty()) Text(hint, color = ArcadeMuted, fontSize = 14.sp)
+            BasicTextField(value = value, onValueChange = onValueChange, singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.bodyMedium.copy(color = ArcadeText))
+        }
+    }
+}
+
+private fun MainAppShell() {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Inicio", "Explorar", "Crear", "Directos", "Perfil")
     val symbols = listOf("⌂", "⌕", "+", "◉", "●")
