@@ -6,6 +6,53 @@ import re
 ROOT = Path("upstream/Amethyst-Android/app_pojavlauncher/src/main")
 LAYOUT_TEMPLATE = Path("branding/novareal_landscape_launcher.xml")
 
+
+# Restore the local-profile creation flow, using MojoLauncher as a behavioral
+# reference while keeping Amethyst's own account storage and authentication.
+def patch_once(target: Path, old: str, new: str, description: str) -> None:
+    source = target.read_text(encoding="utf-8")
+    if old in source:
+        if source.count(old) != 1:
+            raise SystemExit(f"Expected one {description} anchor in {target}")
+        source = source.replace(old, new, 1)
+    elif new not in source:
+        raise SystemExit(f"Could not find {description} anchor in {target}")
+    target.write_text(source, encoding="utf-8")
+    print(f"Applied: {description}")
+
+
+java_dir = ROOT / "java/net/kdt/pojavlaunch/fragments"
+select_auth = java_dir / "SelectAuthFragment.java"
+patch_once(
+    select_auth,
+    "import static net.kdt.pojavlaunch.Tools.hasNoOnlineProfileDialog;\\n",
+    "",
+    "remove online-profile gate import",
+)
+patch_once(
+    select_auth,
+    "mLocalButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity(), () -> Tools.swapFragment(requireActivity(), LocalLoginFragment.class, LocalLoginFragment.TAG, null)));",
+    "mLocalButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), LocalLoginFragment.class, LocalLoginFragment.TAG, null));",
+    "open local profile form directly",
+)
+
+local_login = java_dir / "LocalLoginFragment.java"
+patch_once(
+    local_login,
+    "import static net.kdt.pojavlaunch.Tools.hasOnlineProfile;\\n",
+    "",
+    "remove online-profile check import",
+)
+patch_once(
+    local_login,
+    "        // This is overkill but meh\\n"
+    "        if (!hasOnlineProfile()){\\n"
+    "            Tools.swapFragment(requireActivity(), MainMenuFragment.class, MainMenuFragment.TAG, null);\\n"
+    "        }\\n",
+    "",
+    "remove forced redirect from local profile form",
+)
+
 # Both resource variants use the same carefully arranged landscape dashboard.
 layout_text = LAYOUT_TEMPLATE.read_text(encoding="utf-8")
 for relative in ("res/layout/fragment_launcher.xml", "res/layout-land/fragment_launcher.xml"):
