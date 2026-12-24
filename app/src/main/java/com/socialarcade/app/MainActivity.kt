@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.offset
 import android.os.Bundle
 import android.content.Intent
 import android.app.Activity
@@ -830,7 +829,7 @@ private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> U
         }
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(88.dp).offset(y = (-25).dp).clip(CircleShape).background(ArcadeSurfaceAlt), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(88.dp).clip(CircleShape).background(ArcadeSurfaceAlt), contentAlignment = Alignment.Center) {
                 if (avatarUri != null) {
                     AndroidView(
                         factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
