@@ -238,22 +238,38 @@ private fun MainAppShell() {
             }
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(ArcadeBackground)
-                .padding(padding)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            BrandHeader()
-            when (selectedTab) {
-                0 -> HomeScreen()
-                1 -> ExploreScreen()
-                2 -> CreateScreen()
-                3 -> LiveScreen(onExit = { selectedTab = 0; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED })
-                4 -> ProfileScreen(onStudio = { selectedTab = 5 }, onLive = { selectedTab = 3; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE })
-                else -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = { selectedTab = 3; activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE })
+        if (selectedTab == 3) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(ArcadeBackground).padding(padding)
+            ) {
+                LiveScreen(onExit = {
+                    selectedTab = 0
+                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                })
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(ArcadeBackground)
+                    .padding(padding)
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                BrandHeader()
+                when (selectedTab) {
+                    0 -> HomeScreen()
+                    1 -> ExploreScreen()
+                    2 -> CreateScreen()
+                    4 -> ProfileScreen(onStudio = { selectedTab = 5 }, onLive = {
+                        selectedTab = 3
+                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    })
+                    else -> CreatorStudioScreen(onBack = { selectedTab = 4 }, onLive = {
+                        selectedTab = 3
+                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    })
+                }
             }
         }
     }
