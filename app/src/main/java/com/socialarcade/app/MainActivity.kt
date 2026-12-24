@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
 private fun SocialArcadeApp() {
     var stage by rememberSaveable { mutableStateOf("welcome") }
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
     var handle by rememberSaveable { mutableStateOf("") }
     var notice by rememberSaveable { mutableStateOf("") }
