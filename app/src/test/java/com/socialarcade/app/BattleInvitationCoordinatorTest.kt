@@ -75,6 +75,35 @@ class BattleInvitationCoordinatorTest {
         assertTrue(coordinator.respond("b", true, 300L).accepted)
     }
 
+
+    @Test fun invitationsSentDuringActiveBattleAreUnavailable() {
+        val coordinator = BattleInvitationCoordinator()
+        coordinator.send(invite("active"), 200L)
+        assertTrue(coordinator.respond("active", true, 300L).accepted)
+
+        val late = coordinator.send(invite("late"), 400L)
+        assertEquals(InvitationStatus.UNAVAILABLE, late.status)
+        assertFalse(coordinator.respond("late", true, 500L).accepted)
+    }
+
+    @Test fun endingBattleAllowsANewInvitationForSameCreator() {
+        val coordinator = BattleInvitationCoordinator()
+        coordinator.send(invite("first"), 200L)
+        assertTrue(coordinator.respond("first", true, 300L).accepted)
+        assertTrue(coordinator.endBattle("first"))
+
+        coordinator.send(invite("second"), 400L)
+        assertTrue(coordinator.respond("second", true, 500L).accepted)
+    }
+
+    @Test fun pendingQueryExpiresOldInvitations() {
+        val coordinator = BattleInvitationCoordinator()
+        coordinator.send(invite("short-lived", expires = 500L), 200L)
+
+        assertTrue(coordinator.pendingFor("receiver", 500L).isEmpty())
+        assertEquals(InvitationStatus.EXPIRED, coordinator.get("short-lived")?.status)
+    }
+
     @Test fun onlyCurrentBattleCanBeEnded() {
         val coordinator = BattleInvitationCoordinator()
         coordinator.send(invite("a"), 200L)
