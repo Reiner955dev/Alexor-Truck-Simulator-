@@ -33,10 +33,10 @@ class BattleInvitationCoordinator {
         expirePending(nowMillis)
         val existing = invitations[invitation.id]
         if (existing != null) return existing
-        val initialStatus = if (activeBattleByReceiver[invitation.receiverId] == null && invitation.expiresAtMillis > nowMillis) {
-            InvitationStatus.PENDING
-        } else {
-            InvitationStatus.UNAVAILABLE
+        val initialStatus = when {
+            invitation.expiresAtMillis <= nowMillis -> InvitationStatus.EXPIRED
+            activeBattleByReceiver[invitation.receiverId] != null -> InvitationStatus.UNAVAILABLE
+            else -> InvitationStatus.PENDING
         }
         return invitation.copy(status = initialStatus).also { invitations[it.id] = it }
     }
