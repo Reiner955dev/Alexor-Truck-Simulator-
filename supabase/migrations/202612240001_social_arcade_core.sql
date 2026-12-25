@@ -279,6 +279,8 @@ begin
 end;
 $;
 
+revoke all on function public.sa_handle_new_user() from public, anon, authenticated;
+
 drop trigger if exists sa_auth_user_created on auth.users;
 create trigger sa_auth_user_created
   after insert on auth.users
