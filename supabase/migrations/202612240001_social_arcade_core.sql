@@ -12,12 +12,17 @@ create table if not exists public.sa_profiles (
   bio text not null default '',
   avatar_path text,
   is_private boolean not null default false,
+  is_verified boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint sa_username_format check (username is null or username ~ '^[a-zA-Z0-9_]{3,24}$'),
   constraint sa_bio_length check (char_length(bio) <= 160),
   constraint sa_display_name_length check (char_length(display_name) between 1 and 40)
 );
+
+-- Safe for an already-provisioned shared Supabase database.
+alter table public.sa_profiles
+  add column if not exists is_verified boolean not null default false;
 
 -- Enforce the same handle rules in the database, not only in the Android form.
 -- Handles are lowercase and case-insensitively unique across all clients.
