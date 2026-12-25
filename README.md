@@ -22,22 +22,27 @@ Social Arcade is an Android-first social gaming app built with Kotlin, Jetpack C
 - Integrated Creator Studio UI: `app/src/main/java/com/socialarcade/app/MainActivity.kt`
 - Brand assets: `brand/`
 - Product and implementation notes: `docs/`
-- Supabase schema draft: `supabase/migrations/`
+- Supabase migrations for the shared Auth project and Social Arcade-owned tables: `supabase/migrations/`
 
 ## Current implementation status
 
 The repository contains a working Android **debug build** and UI foundations. The debug APK is not a public beta or production release.
 
-The following are still not connected to a live backend:
-- Supabase Auth registration, sign-in and session restoration.
-- Server-side unique username reservation and profile persistence.
-- Google OAuth.
-- Profile synchronization, posts and media storage.
-- Real feed discovery, follows, comments and Coin persistence.
+### Connected foundation
+- Shared Supabase Auth client points to the existing LinErse Supabase project.
+- Social Arcade's own `sa_*` database tables are applied in that shared project; the existing LinErse `profiles` table is unchanged.
+- RLS is enabled on all seven Social Arcade tables; Supabase security and performance checks currently report no issues.
+- Email/password sign-up and sign-in, Google OAuth launch, PKCE deep-link handling, and Social Arcade profile creation are implemented in the Android source. Their end-to-end device flow is still awaiting a successful CI build and OAuth redirect allowlist verification.
+
+### Still pending
+- End-to-end email confirmation, Google callback and session restoration tests on Android.
+- Profile editing and synchronization beyond initial profile creation.
+- Social Arcade media storage bucket and secure upload policies.
+- Posts, video playback, feed discovery, follows, comments and Coin persistence.
 - Camera capture and video recording.
 - Live video transport, real-time chat and moderation.
 
-The SQL migration is a draft for a dedicated Social Arcade Supabase project. It has **not** been applied to a live Social Arcade backend. Do not point this app at LinErse or the old truck-simulator Supabase project.
+Do not add a second Supabase project for Social Arcade. Both apps share the existing Auth identity; Social Arcade app data stays in its own `sa_*` tables. Never modify LinErse's existing tables or application files from this repository.
 
 ## Build and verification
 
@@ -48,6 +53,6 @@ Build locally with Android Studio and a compatible Android SDK, Java 17 and Grad
 ## Project boundaries
 
 - This repository is for **Social Arcade**.
-- LinErse remains a separate project and must not be modified.
-- The old truck-simulator Supabase project must not be reused for Social Arcade.
+- LinErse keeps its own repository and app-specific tables.
+- Both apps share only the existing Supabase Auth identity/session; Social Arcade data remains in `sa_*` tables.
 - Keep all secrets out of the Android client; use public client configuration only and enforce access with server-side policies/RLS.
