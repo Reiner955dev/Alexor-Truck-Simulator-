@@ -1,0 +1,93 @@
+package com.socialarcade.app
+
+import android.content.Intent
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.auth.handleDeeplinks
+import io.github.jan.supabase.auth.providers.Google
+import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
+import io.github.jan.supabase.postgrest.result.decodeList
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * Shared Supabase Auth is used by LinErse and Social Arcade.
+ * Social Arcade application data is isolated in sa_* tables.
+ * Never place a service_role key in this Android client.
+ */
+object SocialArcadeBackend {
+    val client = createSupabaseClient(
+        supabaseUrl = BuildConfig.SUPABASE_URL,
+        supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+    ) {
+        install(Auth) {
+            flowType = FlowType.PKCE
+            scheme = "socialarcade"
+            host = "auth-callback"
+        }
+        install(Postgrest)
+    }
+
+    fun handleDeepLink(intent: Intent) {
+        client.handleDeeplinks(intent)
+    }
+
+    fun currentUserId(): String? = client.auth.currentUserOrNull()?.id
+
+    suspend fun signIn(email: String, password: String) {
+        client.auth.signInWith(Email) {
+            this.email = email.trim()
+            this.password = password
+        }
+    }
+
+    suspend fun signUp(email: String, password: String, displayName: String) {
+        client.auth.signUpWith(Email) {
+            this.email = email.trim()
+            this.password = password
+            data = buildJsonObject {
+                put("display_name", displayName.trim())
+                put("signup_app", "social_arcade")
+            }
+        }
+    }
+
+    suspend fun signInWithGoogle() {
+        client.auth.signInWith(Google)
+    }
+
+    suspend fun hasSocialArcadeProfile(userId: String): Boolean {
+        val rows = client.from("sa_profiles").select {
+            filter {
+                eq("user_id", userId)
+            }
+        }.decodeList<SocialArcadeProfileRow>()
+        return rows.isNotEmpty()
+    }
+
+    suspend fun saveSocialArcadeProfile(userId: String, username: String, displayName: String) {
+        client.from("sa_profiles").insert(
+            SocialArcadeProfileRow(
+                userId = userId,
+                username = username.trim().lowercase(),
+                displayName = displayName.trim()
+            )
+        )
+    }
+}
+
+@Serializable
+data class SocialArcadeProfileRow(
+    @SerialName("user_id") val userId: String,
+    @SerialName("username") val username: String? = null,
+    @SerialName("display_name") val displayName: String = "Jugador",
+    @SerialName("bio") val bio: String = "",
+    @SerialName("avatar_path") val avatarPath: String? = null,
+    @SerialName("is_private") val isPrivate: Boolean = false
+)
