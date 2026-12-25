@@ -47,9 +47,7 @@ The platform's primary video reaction is named **Coin**. Do not label it Heart o
 
 ## 5. Accounts and data boundaries
 
-Google sign-in is intended to use the same authentication identity provider/project as LinErse. LinErse is paused and must not be edited as part of this project.
-
-Only authentication identity/session is shared by design. Social Arcade must own separate:
+Social Arcade must use a dedicated backend project and its own authentication/session configuration. Do not share or reuse LinErse's Supabase project, schema, storage or app configuration. Social Arcade must own separate:
 - Social Arcade profile records.
 - Videos and media metadata.
 - Posts, comments and Coin reactions.
@@ -59,7 +57,7 @@ Only authentication identity/session is shared by design. Social Arcade must own
 - Live room metadata and chat.
 - Storage buckets/paths and application-specific policies.
 
-Do not copy or modify LinErse source files, schema, storage, or app configuration. Before wiring authentication, verify the intended shared Supabase Auth project and OAuth redirect configuration without changing LinErse.
+Do not copy or modify LinErse source files, schema, storage, credentials or app configuration. Configure OAuth only for the dedicated Social Arcade backend.
 
 ## 6. Initial release principles
 
