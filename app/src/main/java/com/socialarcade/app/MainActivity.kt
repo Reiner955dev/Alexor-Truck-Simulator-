@@ -45,6 +45,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.launch
 
 private val ArcadeBackground = Color(0xFF080B1E)
 private val ArcadeSurface = Color(0xFF141A31)
@@ -74,6 +77,7 @@ private val ArcadeGold = Color(0xFFFFD34E)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SocialArcadeBackend.handleDeepLink(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = ArcadeCyan,
@@ -87,10 +91,18 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        SocialArcadeBackend.handleDeepLink(intent)
+    }
 }
 
 @Composable
 private fun SocialArcadeApp() {
+    val scope = rememberCoroutineScope()
+    var busy by rememberSaveable { mutableStateOf(false) }
     var stage by rememberSaveable { mutableStateOf("welcome") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -98,10 +110,42 @@ private fun SocialArcadeApp() {
     var handle by rememberSaveable { mutableStateOf("") }
     var notice by rememberSaveable { mutableStateOf("") }
 
+    LaunchedEffect(Unit) {
+        val userId = SocialArcadeBackend.currentUserId()
+        if (userId != null) {
+            try {
+                val profile = SocialArcadeBackend.getSocialArcadeProfile(userId)
+                if (profile != null) {
+                    displayName = profile.displayName
+                    handle = profile.username.orEmpty()
+                    stage = "app"
+                } else {
+                    stage = "profile"
+                }
+            } catch (error: Exception) {
+                notice = error.message ?: "No se pudo cargar tu perfil. Comprueba tu conexión."
+            }
+        }
+    }
+
+    val googleSignIn: () -> Unit = {
+        scope.launch {
+            busy = true
+            try {
+                SocialArcadeBackend.signInWithGoogle()
+                notice = "Completa el acceso con Google. Volverás aquí al terminar."
+            } catch (error: Exception) {
+                notice = error.message ?: "No se pudo iniciar Google."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     when (stage) {
         "welcome" -> AuthWelcomeScreen(
             notice = notice,
-            onGoogle = { notice = "Google todavía no está conectado. El inicio de sesión real requiere configurar OAuth y verificar la cuenta en el servidor." },
+            onGoogle = googleSignIn,
             onEmail = { stage = "email" }
         )
         "email" -> EmailAuthScreen(
@@ -110,7 +154,29 @@ private fun SocialArcadeApp() {
             password = password,
             onPasswordChange = { password = it.take(128) },
             onBack = { stage = "welcome" },
-            onContinue = { notice = "El acceso por correo estará disponible al conectar el servicio de autenticación." },
+            onContinue = {
+                scope.launch {
+                    busy = true
+                    try {
+                        SocialArcadeBackend.signIn(email, password)
+                        val userId = SocialArcadeBackend.currentUserId()
+                            ?: error("No se pudo recuperar la sesión. Inténtalo de nuevo.")
+                        val profile = SocialArcadeBackend.getSocialArcadeProfile(userId)
+                        if (profile == null) {
+                            stage = "profile"
+                        } else {
+                            displayName = profile.displayName
+                            handle = profile.username.orEmpty()
+                            stage = "app"
+                        }
+                        notice = ""
+                    } catch (error: Exception) {
+                        notice = error.message ?: "No se pudo iniciar sesión."
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
             onCreate = { stage = "signup" },
             notice = notice
         )
@@ -120,9 +186,29 @@ private fun SocialArcadeApp() {
             password = password,
             onPasswordChange = { password = it.take(128) },
             onBack = { stage = "welcome" },
-            onContinue = { stage = "profile" },
+            onContinue = {
+                scope.launch {
+                    busy = true
+                    displayName = email.substringBefore("@").take(40).ifBlank { "Jugador" }
+                    try {
+                        SocialArcadeBackend.signUp(email, password, displayName)
+                        val userId = SocialArcadeBackend.currentUserId()
+                        if (userId != null) {
+                            stage = "profile"
+                            notice = ""
+                        } else {
+                            stage = "email"
+                            notice = "Te enviamos un correo para confirmar tu cuenta. Al volver podrás elegir tu @usuario."
+                        }
+                    } catch (error: Exception) {
+                        notice = error.message ?: "No se pudo crear la cuenta."
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
             onCreate = { stage = "profile" },
-            notice = "MODO DEMO: todavía no se crea ni se guarda una cuenta. Conecta el backend antes de ofrecer registro real.",
+            notice = notice,
             createAccount = true
         )
         "profile" -> ProfileSetupScreen(
@@ -130,14 +216,34 @@ private fun SocialArcadeApp() {
             onDisplayNameChange = { displayName = it.take(40) },
             handle = handle,
             onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) },
-            onBack = { stage = "signup" },
-            onContinue = { stage = "app" },
-            notice = "MODO DEMO: este perfil solo vive en esta sesión. El nombre de usuario no se reserva ni se guarda en un servidor."
+            onBack = { stage = "welcome" },
+            onContinue = {
+                scope.launch {
+                    busy = true
+                    try {
+                        val userId = SocialArcadeBackend.currentUserId()
+                            ?: error("Tu sesión expiró. Inicia sesión de nuevo.")
+                        SocialArcadeBackend.saveSocialArcadeProfile(userId, handle, displayName)
+                        stage = "app"
+                        notice = ""
+                    } catch (error: Exception) {
+                        val message = error.message.orEmpty()
+                        notice = if (message.contains("duplicate key", ignoreCase = true) ||
+                            message.contains("sa_profiles_username_lower_uidx", ignoreCase = true)
+                        ) "Ese @usuario ya está ocupado. Prueba con otro." else {
+                            error.message ?: "No se pudo guardar el perfil."
+                        }
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            notice = notice
         )
         "app" -> MainAppShell(displayName = displayName.trim(), handle = handle.trim())
         else -> AuthWelcomeScreen(
             notice = notice,
-            onGoogle = { notice = "Google todavía no está conectado. El inicio de sesión real requiere configurar OAuth y verificar la cuenta en el servidor." },
+            onGoogle = googleSignIn,
             onEmail = { stage = "email" }
         )
     }
