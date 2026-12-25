@@ -215,7 +215,7 @@ private fun SocialArcadeApp() {
             displayName = displayName,
             onDisplayNameChange = { displayName = it.take(40) },
             handle = handle,
-            onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) },
+            onHandleChange = { handle = it.lowercase().filter { ch -> ch in 'a'..'z' || ch in '0'..'9' || ch == '_' }.take(20) },
             onBack = { stage = "welcome" },
             onContinue = {
                 scope.launch {
