@@ -48,7 +48,7 @@ The platform's primary video reaction is named **Coin**. Do not label it Heart o
 ## 5. Accounts and data boundaries
 
 Social Arcade and LinErse share the existing Supabase Auth project so a person can use the same account in both apps. Keep each app's repositories, Android configuration, profile records, content tables, storage buckets/paths and application policies separate. Social Arcade data lives in its own `sa_*` tables; do not modify LinErse's existing `profiles` table or other LinErse data. Shared Auth identity/session is the only shared application-level account layer. Social Arcade must own separate:
-- Social Arcade profile records.
+- Social Arcade profile records, including an admin-controlled `is_verified` badge that users cannot self-assign.
 - Videos and media metadata.
 - Posts, comments and Coin reactions.
 - Follow relationships.
