@@ -919,12 +919,14 @@ private fun LiveDirectoryScreen(onCreateLive: () -> Unit) {
 }
 
 @Composable
-private fun ProfileScreen(displayName: String, handle: String, isVerified: Boolean, onSignOut: () -> Unit, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
+private fun ProfileScreen(displayName: String, handle: String, profileBio: String, isVerified: Boolean, onSaveProfile: suspend (String, String, String) -> Unit, onSignOut: () -> Unit, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf("Publicaciones") }
     var localName by rememberSaveable { mutableStateOf(displayName) }
     var localHandle by rememberSaveable { mutableStateOf(handle) }
-    var bio by rememberSaveable { mutableStateOf("Comparte tus partidas, clips y momentos gamer.") }
+    var bio by rememberSaveable { mutableStateOf(profileBio) }
+    var saveNotice by rememberSaveable { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     var editing by rememberSaveable { mutableStateOf(false) }
     var avatarUri by rememberSaveable { mutableStateOf<String?>(null) }
     var coverUri by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1018,10 +1020,31 @@ private fun ProfileScreen(displayName: String, handle: String, isVerified: Boole
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("EDITAR PERFIL", color = ArcadeCyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     BasicTextField(value = localName, onValueChange = { localName = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(8.dp)).padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (localName.isEmpty()) Text("Nombre", color = ArcadeMuted); inner() } })
-                    BasicTextField(value = localHandle, onValueChange = { localHandle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) }, singleLine = true, modifier = Modifier.fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(8.dp)).padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (localHandle.isEmpty()) Text("@usuario", color = ArcadeMuted); inner() } })
+                    BasicTextField(value = localHandle, onValueChange = { localHandle = it.lowercase().filter { ch -> ch in 'a'..'z' || ch in '0'..'9' || ch == '_' }.take(20) }, singleLine = true, modifier = Modifier.fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(8.dp)).padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (localHandle.isEmpty()) Text("@usuario", color = ArcadeMuted); inner() } })
                     BasicTextField(value = bio, onValueChange = { bio = it.take(160) }, modifier = Modifier.fillMaxWidth().background(ArcadeBackground, RoundedCornerShape(8.dp)).padding(10.dp), textStyle = MaterialTheme.typography.bodySmall.copy(color = ArcadeText), decorationBox = { inner -> Box { if (bio.isEmpty()) Text("Biografía", color = ArcadeMuted); inner() } })
-                    Text("Los cambios se guardan en esta vista previa. La sincronización del perfil requiere backend.", color = ArcadeMuted, fontSize = 9.sp)
-                    Button(onClick = { editing = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)) { Text("Guardar vista previa") }
+                    Text("Nombre, @usuario y biografía se guardan en tu cuenta. La foto y portada siguen siendo una vista previa local.", color = ArcadeMuted, fontSize = 9.sp, lineHeight = 14.sp)
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    onSaveProfile(localName, localHandle, bio)
+                                    editing = false
+                                    saveNotice = "Perfil guardado correctamente."
+                                } catch (error: Exception) {
+                                    val message = error.message.orEmpty()
+                                    saveNotice = if (message.contains("duplicate key", ignoreCase = true) ||
+                                        message.contains("sa_profiles_username_lower_uidx", ignoreCase = true)
+                                    ) "Ese @usuario ya está ocupado. Prueba con otro." else {
+                                        error.message ?: "No se pudo guardar el perfil."
+                                    }
+                                }
+                            }
+                        },
+                        enabled = localName.trim().length in 2..40 && localHandle.length in 3..20,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground)
+                    ) { Text("Guardar cambios") }
+                    if (saveNotice.isNotBlank()) Text(saveNotice, color = ArcadeMuted, fontSize = 10.sp)
                 }
             }
         } else {
