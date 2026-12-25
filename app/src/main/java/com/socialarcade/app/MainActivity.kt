@@ -122,7 +122,7 @@ private fun SocialArcadeApp() {
             onBack = { stage = "welcome" },
             onContinue = { stage = "profile" },
             onCreate = { stage = "profile" },
-            notice = "Vista previa: el registro real requiere conexión segura al servidor.",
+            notice = "MODO DEMO: todavía no se crea ni se guarda una cuenta. Conecta el backend antes de ofrecer registro real.",
             createAccount = true
         )
         "profile" -> ProfileSetupScreen(
@@ -132,7 +132,7 @@ private fun SocialArcadeApp() {
             onHandleChange = { handle = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) },
             onBack = { stage = "signup" },
             onContinue = { stage = "app" },
-            notice = "Vista previa de desarrollo: el registro y la reserva de @usuario aún necesitan el servidor."
+            notice = "MODO DEMO: este perfil solo vive en esta sesión. El nombre de usuario no se reserva ni se guarda en un servidor."
         )
         "app" -> MainAppShell(displayName = displayName.trim(), handle = handle.trim())
         else -> AuthWelcomeScreen(
@@ -193,7 +193,7 @@ private fun EmailAuthScreen(
         ArcadeInput(value = password, onValueChange = onPasswordChange, hint = "Contraseña", visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
         Spacer(Modifier.height(18.dp))
         Button(onClick = onContinue, enabled = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() && password.length in 8..128, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
-            Text(if (createAccount) "Continuar al perfil" else "Iniciar sesión", fontWeight = FontWeight.Bold)
+            Text(if (createAccount) "Continuar (modo demo)" else "Iniciar sesión", fontWeight = FontWeight.Bold)
         }
         if (!createAccount) Text("¿Primera vez aquí? Crear cuenta", color = ArcadeCyan, modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onCreate).padding(16.dp))
         if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp)
@@ -222,7 +222,7 @@ private fun ProfileSetupScreen(
         Text("En la versión conectada comprobaremos la disponibilidad de @usuario antes de guardarlo.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(20.dp))
         Button(onClick = onContinue, enabled = displayName.trim().length in 2..40 && handle.length in 3..20, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
-            Text("Entrar a vista previa", fontWeight = FontWeight.Bold)
+            Text("Entrar a demo (sin cuenta guardada)", fontWeight = FontWeight.Bold)
         }
         if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
     }
