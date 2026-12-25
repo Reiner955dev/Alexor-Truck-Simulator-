@@ -18,7 +18,10 @@
 - [x] Create Social Arcade-specific profile, post, follow, Coin, comment, block and report tables.
 - [x] Wire email/password and Google OAuth launch with PKCE deep-link handling in Android source.
 - [ ] Verify OAuth redirect allowlist and run end-to-end Android account tests.
-- [ ] Profile editing, avatar, bio and account settings.
+- [x] Persist initial Social Arcade profile, unique @handle, display name and bio.
+- [x] Add profile name, @handle and bio editing plus sign-out in the Android UI.
+- [x] Add admin-controlled blue verification badge field and protect it from client writes.
+- [ ] Persist avatar/cover images through a dedicated Social Arcade Storage bucket.
 - [ ] Test sign-in, sign-out, session restore and account isolation on Android.
 
 ## Phase 2 — Social content
