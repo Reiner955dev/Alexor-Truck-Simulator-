@@ -309,7 +309,7 @@ private fun EmailAuthScreen(
         ArcadeInput(value = password, onValueChange = onPasswordChange, hint = "Contraseña", visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
         Spacer(Modifier.height(18.dp))
         Button(onClick = onContinue, enabled = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() && password.length in 8..128, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
-            Text(if (createAccount) "Continuar (modo demo)" else "Iniciar sesión", fontWeight = FontWeight.Bold)
+            Text(if (createAccount) "Crear cuenta" else "Iniciar sesión", fontWeight = FontWeight.Bold)
         }
         if (!createAccount) Text("¿Primera vez aquí? Crear cuenta", color = ArcadeCyan, modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onCreate).padding(16.dp))
         if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp)
