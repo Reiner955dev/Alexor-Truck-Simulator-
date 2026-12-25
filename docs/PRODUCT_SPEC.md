@@ -47,7 +47,7 @@ The platform's primary video reaction is named **Coin**. Do not label it Heart o
 
 ## 5. Accounts and data boundaries
 
-Social Arcade must use a dedicated backend project and its own authentication/session configuration. Do not share or reuse LinErse's Supabase project, schema, storage or app configuration. Social Arcade must own separate:
+Social Arcade and LinErse share the existing Supabase Auth project so a person can use the same account in both apps. Keep each app's repositories, Android configuration, profile records, content tables, storage buckets/paths and application policies separate. Social Arcade data lives in its own `sa_*` tables; do not modify LinErse's existing `profiles` table or other LinErse data. Shared Auth identity/session is the only shared application-level account layer. Social Arcade must own separate:
 - Social Arcade profile records.
 - Videos and media metadata.
 - Posts, comments and Coin reactions.
@@ -57,7 +57,7 @@ Social Arcade must use a dedicated backend project and its own authentication/se
 - Live room metadata and chat.
 - Storage buckets/paths and application-specific policies.
 
-Do not copy or modify LinErse source files, schema, storage, credentials or app configuration. Configure OAuth only for the dedicated Social Arcade backend.
+Do not copy or modify LinErse source files or overwrite its app-specific tables, storage or configuration. Configure OAuth once on the shared Supabase Auth project, then register the Social Arcade deep-link redirect separately alongside LinErse's redirect.
 
 ## 6. Initial release principles
 
