@@ -267,7 +267,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $sa$
 begin
   insert into public.sa_profiles (user_id, display_name)
   values (
@@ -277,7 +277,7 @@ begin
   on conflict (user_id) do nothing;
   return new;
 end;
-$;
+$sa$;
 
 revoke all on function public.sa_handle_new_user() from public, anon, authenticated;
 
