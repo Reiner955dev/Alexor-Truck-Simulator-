@@ -2,53 +2,52 @@
 
 ![Social Arcade brand logo](brand/social-arcade-logo.svg)
 
-**Social Arcade** is an Android-first social gaming platform combining short-form vertical video discovery with gaming communities and live streaming.
+**Play. Share. Connect.**
 
-> **Tagline:** Play. Share. Connect.
+Social Arcade is an Android-first social gaming app built with Kotlin, Jetpack Compose and Material 3. This repository is the Social Arcade application; the historical repository name `Alexor-Truck-Simulator-` is not the product name.
 
-## Product vision
+## Product
 
-Social Arcade brings players and creators together in one place. Its experience is inspired by the vertical discovery flow of short-video platforms and the community, gaming and live-streaming features of gaming social networks. The product will have its own identity, interface, terminology and implementation.
+- Vertical gaming video discovery with For You and Following surfaces.
+- Creator profiles, posts, follows and Coin reactions.
+- Explore for games, creators and communities.
+- Create flow for camera and gallery media.
+- Live discovery and a landscape Creator Studio.
+- Settings, privacy and safety surfaces.
 
-## Core experience
+## Android project
 
-- Full-screen vertical video feed with swipe navigation.
-- Separate **For You** and **Following** feeds.
-- Gaming discovery by game, topic and creator.
-- Creator profiles, follows and public posts.
-- Comments, replies, sharing and saves.
-- **Coin** as Social Arcade's own reaction feature (not called Like or Heart).
-- Gaming communities and group discussions.
-- Live streaming rooms with viewer chat.
-- Direct messages and notifications.
-- Video and clip publishing tools.
-- Google sign-in, with a shared authentication identity planned with LinErse while keeping application data separate.
+- Application ID: `com.socialarcade.app`
+- Main app: `app/`
+- Integrated Creator Studio UI: `app/src/main/java/com/socialarcade/app/MainActivity.kt`
+- Brand assets: `brand/`
+- Product and implementation notes: `docs/`
+- Supabase schema draft: `supabase/migrations/`
 
-## Important launch principle
+## Current implementation status
 
-The platform starts with **no seeded videos, creators, communities or fake activity**. New users will see an honest empty state until real users publish content. Recommendation feeds will use Social Arcade's own content and ranking system once content exists.
+The repository contains a working Android **debug build** and UI foundations. The debug APK is not a public beta or production release.
 
-## Project separation
+The following are still not connected to a live backend:
+- Supabase Auth registration, sign-in and session restoration.
+- Server-side unique username reservation and profile persistence.
+- Google OAuth.
+- Profile synchronization, posts and media storage.
+- Real feed discovery, follows, comments and Coin persistence.
+- Camera capture and video recording.
+- Live video transport, real-time chat and moderation.
 
-- This repository contains **Project 1: Social Arcade** only.
-- **LinErse (Project 2) is paused and must not be modified.**
-- Only the account identity/authentication layer is intended to be shared. Social Arcade keeps its own profiles, posts, videos, Coins, communities, messages, notifications, storage and application tables.
+The SQL migration is a draft for a dedicated Social Arcade Supabase project. It has **not** been applied to a live Social Arcade backend. Do not point this app at LinErse or the old truck-simulator Supabase project.
 
-## Android implementation
+## Build and verification
 
-The initial application foundation uses Kotlin, Jetpack Compose and Material 3. The Android launcher icon is defined as a native vector/adaptive icon so the brand mark is packaged with the app when an APK is built.
+GitHub Actions runs unit tests and assembles `:app:assembleDebug` on pushes to `main`. Check the latest workflow run before treating an APK as validated.
 
-## Repository map
+Build locally with Android Studio and a compatible Android SDK, Java 17 and Gradle 8.9.
 
-- `app/` — Android application.
-- `docs/PRODUCT_SPEC.md` — product scope and behavior.
-- `docs/BRAND_GUIDE.md` — visual identity and logo usage.
-- `docs/ROADMAP.md` — implementation phases.
+## Project boundaries
 
-## Build
-
-Open this repository in Android Studio with a compatible Android SDK and Gradle installation. The project is an initial foundation; authentication, video storage/playback, live streaming and backend services are not yet implemented.
-
-## Current status
-
-**Foundation started — not production-ready.** No APK has been built or published yet.
+- This repository is for **Social Arcade**.
+- LinErse remains a separate project and must not be modified.
+- The old truck-simulator Supabase project must not be reused for Social Arcade.
+- Keep all secrets out of the Android client; use public client configuration only and enforce access with server-side policies/RLS.
