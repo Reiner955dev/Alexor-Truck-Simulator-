@@ -112,7 +112,15 @@ alter table public.sa_reports enable row level security;
 -- Profiles: public fields are readable; users can only create/update their own profile.
 drop policy if exists "sa_profiles_read" on public.sa_profiles;
 create policy "sa_profiles_read" on public.sa_profiles
-  for select to authenticated using (true);
+  for select to authenticated using (
+    user_id = auth.uid()
+    or is_private = false
+    or exists (
+      select 1 from public.sa_follows f
+      where f.follower_id = auth.uid()
+        and f.followed_id = sa_profiles.user_id
+    )
+  );
 
 drop policy if exists "sa_profiles_insert_own" on public.sa_profiles;
 create policy "sa_profiles_insert_own" on public.sa_profiles
@@ -126,8 +134,28 @@ create policy "sa_profiles_update_own" on public.sa_profiles
 drop policy if exists "sa_posts_read_public_or_own" on public.sa_posts;
 create policy "sa_posts_read_public_or_own" on public.sa_posts
   for select to authenticated using (
-    author_id = auth.uid() or
-    (visibility = 'public' and moderation_status = 'approved')
+    author_id = auth.uid()
+    or (
+      moderation_status = 'approved'
+      and (
+        (
+          visibility = 'public'
+          and exists (
+            select 1 from public.sa_profiles p
+            where p.user_id = sa_posts.author_id
+              and p.is_private = false
+          )
+        )
+        or (
+          visibility = 'followers'
+          and exists (
+            select 1 from public.sa_follows f
+            where f.follower_id = auth.uid()
+              and f.followed_id = sa_posts.author_id
+          )
+        )
+      )
+    )
   );
 
 drop policy if exists "sa_posts_insert_own" on public.sa_posts;
@@ -231,6 +259,30 @@ grant select, insert on public.sa_reports to authenticated;
 create unique index if not exists sa_profiles_username_lower_uidx
   on public.sa_profiles (lower(username))
   where username is not null;
+
+-- Automatically create a minimal profile for every new authenticated account.
+-- The user chooses a unique username during onboarding.
+create or replace function public.sa_handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  insert into public.sa_profiles (user_id, display_name)
+  values (
+    new.id,
+    coalesce(nullif(left(trim(new.raw_user_meta_data ->> 'display_name'), 40), ''), 'Jugador')
+  )
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists sa_auth_user_created on auth.users;
+create trigger sa_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.sa_handle_new_user();
 
 create table if not exists public.sa_posts (
   id uuid primary key default gen_random_uuid(),
