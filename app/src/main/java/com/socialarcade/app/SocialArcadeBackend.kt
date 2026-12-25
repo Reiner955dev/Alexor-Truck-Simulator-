@@ -10,6 +10,8 @@ import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
@@ -21,6 +23,9 @@ import kotlinx.serialization.json.put
  * Never place a service_role key in this Android client.
  */
 object SocialArcadeBackend {
+    private val authSuccessEvents = MutableSharedFlow<Unit>(replay = 1)
+    val authSuccess = authSuccessEvents.asSharedFlow()
+
     val client = createSupabaseClient(
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
@@ -34,7 +39,10 @@ object SocialArcadeBackend {
     }
 
     fun handleDeepLink(intent: Intent) {
-        client.handleDeeplinks(intent)
+        client.handleDeeplinks(
+            intent = intent,
+            onSessionSuccess = { authSuccessEvents.tryEmit(Unit) }
+        )
     }
 
     fun currentUserId(): String? = client.auth.currentUserOrNull()?.id
