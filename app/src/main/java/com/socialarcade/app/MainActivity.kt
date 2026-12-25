@@ -64,6 +64,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.launch
+import io.github.jan.supabase.auth.status.SessionStatus
 
 private val ArcadeBackground = Color(0xFF080B1E)
 private val ArcadeSurface = Color(0xFF141A31)
@@ -111,6 +112,7 @@ private fun SocialArcadeApp() {
     var bio by rememberSaveable { mutableStateOf("") }
     var isVerified by rememberSaveable { mutableStateOf(false) }
     var notice by rememberSaveable { mutableStateOf("") }
+    var lastLoadedUserId by rememberSaveable { mutableStateOf<String?>(null) }
 
     suspend fun refreshSignedInAccount() {
         val userId = SocialArcadeBackend.currentUserId() ?: return
@@ -127,17 +129,27 @@ private fun SocialArcadeApp() {
     }
 
     LaunchedEffect(Unit) {
-        try {
-            refreshSignedInAccount()
-        } catch (error: Exception) {
-            notice = error.message ?: "No se pudo cargar tu perfil. Comprueba tu conexión."
-        }
-        SocialArcadeBackend.authSuccess.collect {
-            try {
-                refreshSignedInAccount()
-                notice = ""
-            } catch (error: Exception) {
-                notice = error.message ?: "No se pudo cargar tu perfil. Comprueba tu conexión."
+        SocialArcadeBackend.sessionStatus.collect { status ->
+            when (status) {
+                is SessionStatus.Authenticated -> {
+                    val userId = SocialArcadeBackend.currentUserId()
+                    if (userId != null && (lastLoadedUserId != userId || stage != "app")) {
+                        try {
+                            refreshSignedInAccount()
+                            lastLoadedUserId = userId
+                            notice = ""
+                        } catch (error: Exception) {
+                            notice = error.message ?: "No se pudo cargar tu perfil. Comprueba tu conexión."
+                        }
+                    }
+                }
+                is SessionStatus.NotAuthenticated -> {
+                    if (status.isSignOut) {
+                        lastLoadedUserId = null
+                        stage = "welcome"
+                    }
+                }
+                else -> Unit
             }
         }
     }
