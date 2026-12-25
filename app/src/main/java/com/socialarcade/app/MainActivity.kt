@@ -108,6 +108,7 @@ private fun SocialArcadeApp() {
     var password by remember { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
     var handle by rememberSaveable { mutableStateOf("") }
+    var bio by rememberSaveable { mutableStateOf("") }
     var isVerified by rememberSaveable { mutableStateOf(false) }
     var notice by rememberSaveable { mutableStateOf("") }
 
@@ -117,6 +118,7 @@ private fun SocialArcadeApp() {
         if (profile != null) {
             displayName = profile.displayName
             handle = profile.username.orEmpty()
+            bio = profile.bio
             isVerified = profile.isVerified
             stage = "app"
         } else {
@@ -179,6 +181,7 @@ private fun SocialArcadeApp() {
                         } else {
                             displayName = profile.displayName
                             handle = profile.username.orEmpty()
+                            bio = profile.bio
                             isVerified = profile.isVerified
                             stage = "app"
                         }
@@ -237,6 +240,7 @@ private fun SocialArcadeApp() {
                         val userId = SocialArcadeBackend.currentUserId()
                             ?: error("Tu sesión expiró. Inicia sesión de nuevo.")
                         SocialArcadeBackend.saveSocialArcadeProfile(userId, handle, displayName)
+                        bio = ""
                         isVerified = false
                         stage = "app"
                         notice = ""
@@ -257,7 +261,16 @@ private fun SocialArcadeApp() {
         "app" -> MainAppShell(
             displayName = displayName.trim(),
             handle = handle.trim(),
+            bio = bio,
             isVerified = isVerified,
+            onSaveProfile = { newName, newHandle, newBio ->
+                val userId = SocialArcadeBackend.currentUserId()
+                    ?: error("Tu sesión expiró. Inicia sesión de nuevo.")
+                SocialArcadeBackend.updateSocialArcadeProfile(userId, newHandle, newName, newBio)
+                displayName = newName.trim()
+                handle = newHandle.trim()
+                bio = newBio.take(160)
+            },
             onSignOut = {
                 scope.launch {
                     try {
@@ -267,6 +280,7 @@ private fun SocialArcadeApp() {
                         password = ""
                         displayName = ""
                         handle = ""
+                        bio = ""
                         isVerified = false
                         notice = "Has cerrado sesión."
                     } catch (error: Exception) {
