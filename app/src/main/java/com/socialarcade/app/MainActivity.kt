@@ -110,18 +110,28 @@ private fun SocialArcadeApp() {
     var handle by rememberSaveable { mutableStateOf("") }
     var notice by rememberSaveable { mutableStateOf("") }
 
+    suspend fun refreshSignedInAccount() {
+        val userId = SocialArcadeBackend.currentUserId() ?: return
+        val profile = SocialArcadeBackend.getSocialArcadeProfile(userId)
+        if (profile != null) {
+            displayName = profile.displayName
+            handle = profile.username.orEmpty()
+            stage = "app"
+        } else {
+            stage = "profile"
+        }
+    }
+
     LaunchedEffect(Unit) {
-        val userId = SocialArcadeBackend.currentUserId()
-        if (userId != null) {
+        try {
+            refreshSignedInAccount()
+        } catch (error: Exception) {
+            notice = error.message ?: "No se pudo cargar tu perfil. Comprueba tu conexión."
+        }
+        SocialArcadeBackend.authSuccess.collect {
             try {
-                val profile = SocialArcadeBackend.getSocialArcadeProfile(userId)
-                if (profile != null) {
-                    displayName = profile.displayName
-                    handle = profile.username.orEmpty()
-                    stage = "app"
-                } else {
-                    stage = "profile"
-                }
+                refreshSignedInAccount()
+                notice = ""
             } catch (error: Exception) {
                 notice = error.message ?: "No se pudo cargar tu perfil. Comprueba tu conexión."
             }
