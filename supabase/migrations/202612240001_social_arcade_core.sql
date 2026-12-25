@@ -200,12 +200,25 @@ create policy "sa_coin_delete_own" on public.sa_coin_reactions
 drop policy if exists "sa_comments_read_approved_or_own" on public.sa_comments;
 create policy "sa_comments_read_approved_or_own" on public.sa_comments
   for select to authenticated using (
-    author_id = auth.uid() or moderation_status = 'approved'
+    author_id = auth.uid()
+    or (
+      moderation_status = 'approved'
+      and exists (
+        select 1 from public.sa_posts p
+        where p.id = sa_comments.post_id
+      )
+    )
   );
 
 drop policy if exists "sa_comments_insert_own" on public.sa_comments;
 create policy "sa_comments_insert_own" on public.sa_comments
-  for insert to authenticated with check (author_id = auth.uid());
+  for insert to authenticated with check (
+    author_id = auth.uid()
+    and exists (
+      select 1 from public.sa_posts p
+      where p.id = sa_comments.post_id
+    )
+  );
 
 drop policy if exists "sa_comments_update_own" on public.sa_comments;
 create policy "sa_comments_update_own" on public.sa_comments
