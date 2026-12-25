@@ -146,7 +146,15 @@ alter table public.sa_reports enable row level security;
 -- Profiles: public fields are readable; users can only create/update their own profile.
 drop policy if exists "sa_profiles_read" on public.sa_profiles;
 create policy "sa_profiles_read" on public.sa_profiles
-  for select to authenticated using (true);
+  for select to authenticated using (
+    user_id = auth.uid()
+    or is_private = false
+    or exists (
+      select 1 from public.sa_follows f
+      where f.follower_id = auth.uid()
+        and f.followed_id = sa_profiles.user_id
+    )
+  );
 
 drop policy if exists "sa_profiles_insert_own" on public.sa_profiles;
 create policy "sa_profiles_insert_own" on public.sa_profiles
@@ -160,8 +168,28 @@ create policy "sa_profiles_update_own" on public.sa_profiles
 drop policy if exists "sa_posts_read_public_or_own" on public.sa_posts;
 create policy "sa_posts_read_public_or_own" on public.sa_posts
   for select to authenticated using (
-    author_id = auth.uid() or
-    (visibility = 'public' and moderation_status = 'approved')
+    author_id = auth.uid()
+    or (
+      moderation_status = 'approved'
+      and (
+        (
+          visibility = 'public'
+          and exists (
+            select 1 from public.sa_profiles p
+            where p.user_id = sa_posts.author_id
+              and p.is_private = false
+          )
+        )
+        or (
+          visibility = 'followers'
+          and exists (
+            select 1 from public.sa_follows f
+            where f.follower_id = auth.uid()
+              and f.followed_id = sa_posts.author_id
+          )
+        )
+      )
+    )
   );
 
 drop policy if exists "sa_posts_insert_own" on public.sa_posts;
