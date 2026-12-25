@@ -13,12 +13,13 @@
 - [ ] Verify the latest UI commit with a fresh CI build.
 
 ## Phase 1 — Accounts and profiles
-- [ ] Confirm shared Supabase Auth project and OAuth settings without editing LinErse.
-- [x] Draft Social Arcade-owned core SQL schema with row-level security and moderation-safe write permissions (not yet applied).
-- [ ] Implement Google sign-in and secure session handling.
-- [ ] Create Social Arcade-specific profile tables and policies.
+- [x] Confirm shared Supabase Auth project without editing LinErse app files.
+- [x] Apply Social Arcade-owned core SQL schema with RLS and moderation-safe write permissions to the shared project.
+- [x] Create Social Arcade-specific profile, post, follow, Coin, comment, block and report tables.
+- [x] Wire email/password and Google OAuth launch with PKCE deep-link handling in Android source.
+- [ ] Verify OAuth redirect allowlist and run end-to-end Android account tests.
 - [ ] Profile editing, avatar, bio and account settings.
-- [ ] Test sign-in, sign-out, session restore and account isolation.
+- [ ] Test sign-in, sign-out, session restore and account isolation on Android.
 
 ## Phase 2 — Social content
 - [ ] Social Arcade storage bucket and secure upload policies.
