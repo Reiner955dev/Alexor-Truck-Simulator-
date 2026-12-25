@@ -87,7 +87,7 @@ object SocialArcadeBackend {
 
     suspend fun saveSocialArcadeProfile(userId: String, username: String, displayName: String) {
         client.from("sa_profiles").insert(
-            SocialArcadeProfileRow(
+            SocialArcadeProfileInsert(
                 userId = userId,
                 username = username.trim().lowercase(),
                 displayName = displayName.trim()
@@ -107,6 +107,13 @@ object SocialArcadeBackend {
         }
     }
 }
+
+@Serializable
+data class SocialArcadeProfileInsert(
+    @SerialName("user_id") val userId: String,
+    val username: String,
+    @SerialName("display_name") val displayName: String
+)
 
 @Serializable
 data class SocialArcadeProfileRow(
