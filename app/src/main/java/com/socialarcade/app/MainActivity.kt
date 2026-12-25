@@ -108,6 +108,7 @@ private fun SocialArcadeApp() {
     var password by remember { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
     var handle by rememberSaveable { mutableStateOf("") }
+    var isVerified by rememberSaveable { mutableStateOf(false) }
     var notice by rememberSaveable { mutableStateOf("") }
 
     suspend fun refreshSignedInAccount() {
@@ -116,6 +117,7 @@ private fun SocialArcadeApp() {
         if (profile != null) {
             displayName = profile.displayName
             handle = profile.username.orEmpty()
+            isVerified = profile.isVerified
             stage = "app"
         } else {
             stage = "profile"
@@ -177,6 +179,7 @@ private fun SocialArcadeApp() {
                         } else {
                             displayName = profile.displayName
                             handle = profile.username.orEmpty()
+                            isVerified = profile.isVerified
                             stage = "app"
                         }
                         notice = ""
@@ -234,6 +237,7 @@ private fun SocialArcadeApp() {
                         val userId = SocialArcadeBackend.currentUserId()
                             ?: error("Tu sesión expiró. Inicia sesión de nuevo.")
                         SocialArcadeBackend.saveSocialArcadeProfile(userId, handle, displayName)
+                        isVerified = false
                         stage = "app"
                         notice = ""
                     } catch (error: Exception) {
@@ -250,7 +254,7 @@ private fun SocialArcadeApp() {
             },
             notice = notice
         )
-        "app" -> MainAppShell(displayName = displayName.trim(), handle = handle.trim())
+        "app" -> MainAppShell(displayName = displayName.trim(), handle = handle.trim(), isVerified = isVerified)
         else -> AuthWelcomeScreen(
             notice = notice,
             onGoogle = googleSignIn,
@@ -355,7 +359,7 @@ private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: St
 }
 
 @Composable
-private fun MainAppShell(displayName: String, handle: String) {
+private fun MainAppShell(displayName: String, handle: String, isVerified: Boolean) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = context as? Activity
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -410,7 +414,7 @@ private fun MainAppShell(displayName: String, handle: String) {
                         selectedTab = 7
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
-                    4 -> ProfileScreen(displayName = displayName, handle = handle, onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
+                    4 -> ProfileScreen(displayName = displayName, handle = handle, isVerified = isVerified, onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
                         selectedTab = 7
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
@@ -881,7 +885,7 @@ private fun LiveDirectoryScreen(onCreateLive: () -> Unit) {
 }
 
 @Composable
-private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
+private fun ProfileScreen(displayName: String, handle: String, isVerified: Boolean, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf("Publicaciones") }
     var localName by rememberSaveable { mutableStateOf(displayName) }
@@ -960,7 +964,14 @@ private fun ProfileScreen(displayName: String, handle: String, onStudio: () -> U
                 }
             }
             Column(Modifier.weight(1f).padding(bottom = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(localName.ifBlank { "Tu perfil" }, color = ArcadeText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(localName.ifBlank { "Tu perfil" }, color = ArcadeText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    if (isVerified) {
+                        Surface(color = Color(0xFF1877F2), shape = CircleShape) {
+                            Text("✓", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
+                        }
+                    }
+                }
                 Text("@"+localHandle.ifBlank { "tu_usuario" }, color = ArcadeMuted, fontSize = 11.sp)
                 Text("CREADOR DE SOCIAL ARCADE", color = ArcadeCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
