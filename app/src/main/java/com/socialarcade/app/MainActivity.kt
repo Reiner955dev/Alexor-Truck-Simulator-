@@ -393,7 +393,7 @@ private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: St
 }
 
 @Composable
-private fun MainAppShell(displayName: String, handle: String, isVerified: Boolean, onSignOut: () -> Unit) {
+private fun MainAppShell(displayName: String, handle: String, bio: String, isVerified: Boolean, onSaveProfile: suspend (String, String, String) -> Unit, onSignOut: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = context as? Activity
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -448,7 +448,7 @@ private fun MainAppShell(displayName: String, handle: String, isVerified: Boolea
                         selectedTab = 7
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
-                    4 -> ProfileScreen(displayName = displayName, handle = handle, isVerified = isVerified, onSignOut = onSignOut, onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
+                    4 -> ProfileScreen(displayName = displayName, handle = handle, profileBio = bio, isVerified = isVerified, onSaveProfile = onSaveProfile, onSignOut = onSignOut, onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
                         selectedTab = 7
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
