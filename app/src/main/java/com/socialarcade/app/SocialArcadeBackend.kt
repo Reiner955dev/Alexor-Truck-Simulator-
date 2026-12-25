@@ -94,6 +94,18 @@ object SocialArcadeBackend {
             )
         )
     }
+
+    suspend fun updateSocialArcadeProfile(userId: String, username: String, displayName: String, bio: String) {
+        client.from("sa_profiles").update({
+            set("username", username.trim().lowercase())
+            set("display_name", displayName.trim())
+            set("bio", bio.take(160))
+        }) {
+            filter {
+                eq("user_id", userId)
+            }
+        }
+    }
 }
 
 @Serializable
