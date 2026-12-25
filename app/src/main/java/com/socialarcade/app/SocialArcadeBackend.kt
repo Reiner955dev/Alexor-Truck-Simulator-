@@ -70,6 +70,10 @@ object SocialArcadeBackend {
         client.auth.signInWith(Google)
     }
 
+    suspend fun signOut() {
+        client.auth.signOut()
+    }
+
     suspend fun getSocialArcadeProfile(userId: String): SocialArcadeProfileRow? {
         return client.from("sa_profiles").select {
             filter {
