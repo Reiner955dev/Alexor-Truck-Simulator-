@@ -262,20 +262,40 @@ drop policy if exists "sa_reports_insert_own" on public.sa_reports;
 create policy "sa_reports_insert_own" on public.sa_reports
   for insert to authenticated with check (reporter_id = (select auth.uid()));
 
+-- Remove Supabase default table-level grants first. RLS does not replace SQL privileges.
+revoke all privileges on table
+  public.sa_profiles,
+  public.sa_posts,
+  public.sa_follows,
+  public.sa_coin_reactions,
+  public.sa_comments,
+  public.sa_blocks,
+  public.sa_reports
+from anon, authenticated;
+
+-- Profiles: verification is readable, but never writable by app clients.
 grant select on public.sa_profiles to authenticated;
 grant insert (user_id, username, display_name, bio, avatar_path, is_private) on public.sa_profiles to authenticated;
 grant update (username, display_name, bio, avatar_path, is_private, updated_at) on public.sa_profiles to authenticated;
 
+-- Posts: moderation fields and timestamps remain server-controlled.
 grant select, delete on public.sa_posts to authenticated;
 grant insert (author_id, post_type, caption, media_path, visibility) on public.sa_posts to authenticated;
 grant update (caption, media_path, visibility, updated_at) on public.sa_posts to authenticated;
 
-grant select, insert, delete on public.sa_follows to authenticated;
-grant select, insert, delete on public.sa_coin_reactions to authenticated;
+-- Social graph and reactions.
+grant select, delete on public.sa_follows to authenticated;
+grant insert (follower_id, followed_id) on public.sa_follows to authenticated;
+grant select, delete on public.sa_coin_reactions to authenticated;
+grant insert (user_id, post_id) on public.sa_coin_reactions to authenticated;
 
+-- Comments: users can edit only their own comment body.
 grant select, delete on public.sa_comments to authenticated;
 grant insert (post_id, author_id, parent_comment_id, body) on public.sa_comments to authenticated;
 grant update (body) on public.sa_comments to authenticated;
 
-grant select, insert, delete on public.sa_blocks to authenticated;
-grant select, insert on public.sa_reports to authenticated;
+-- Blocks and reports.
+grant select, delete on public.sa_blocks to authenticated;
+grant insert (blocker_id, blocked_id) on public.sa_blocks to authenticated;
+grant select on public.sa_reports to authenticated;
+grant insert (reporter_id, target_type, target_id, reason, details) on public.sa_reports to authenticated;
