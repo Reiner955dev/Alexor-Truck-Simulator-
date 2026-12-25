@@ -120,28 +120,28 @@ alter table public.sa_reports enable row level security;
 drop policy if exists "sa_profiles_read" on public.sa_profiles;
 create policy "sa_profiles_read" on public.sa_profiles
   for select to authenticated using (
-    user_id = auth.uid()
+    user_id = (select auth.uid())
     or is_private = false
     or exists (
       select 1 from public.sa_follows f
-      where f.follower_id = auth.uid()
+      where f.follower_id = (select auth.uid())
         and f.followed_id = sa_profiles.user_id
     )
   );
 
 drop policy if exists "sa_profiles_insert_own" on public.sa_profiles;
 create policy "sa_profiles_insert_own" on public.sa_profiles
-  for insert to authenticated with check (auth.uid() = user_id);
+  for insert to authenticated with check ((select auth.uid()) = user_id);
 
 drop policy if exists "sa_profiles_update_own" on public.sa_profiles;
 create policy "sa_profiles_update_own" on public.sa_profiles
-  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- Posts: users can manage their own posts; public feed only exposes approved public posts.
 drop policy if exists "sa_posts_read_public_or_own" on public.sa_posts;
 create policy "sa_posts_read_public_or_own" on public.sa_posts
   for select to authenticated using (
-    author_id = auth.uid()
+    author_id = (select auth.uid())
     or (
       moderation_status = 'approved'
       and (
@@ -157,7 +157,7 @@ create policy "sa_posts_read_public_or_own" on public.sa_posts
           visibility = 'followers'
           and exists (
             select 1 from public.sa_follows f
-            where f.follower_id = auth.uid()
+            where f.follower_id = (select auth.uid())
               and f.followed_id = sa_posts.author_id
           )
         )
@@ -167,15 +167,15 @@ create policy "sa_posts_read_public_or_own" on public.sa_posts
 
 drop policy if exists "sa_posts_insert_own" on public.sa_posts;
 create policy "sa_posts_insert_own" on public.sa_posts
-  for insert to authenticated with check (author_id = auth.uid());
+  for insert to authenticated with check (author_id = (select auth.uid()));
 
 drop policy if exists "sa_posts_update_own" on public.sa_posts;
 create policy "sa_posts_update_own" on public.sa_posts
-  for update to authenticated using (author_id = auth.uid()) with check (author_id = auth.uid());
+  for update to authenticated using (author_id = (select auth.uid())) with check (author_id = (select auth.uid()));
 
 drop policy if exists "sa_posts_delete_own" on public.sa_posts;
 create policy "sa_posts_delete_own" on public.sa_posts
-  for delete to authenticated using (author_id = auth.uid());
+  for delete to authenticated using (author_id = (select auth.uid()));
 
 -- Follow graph is visible to authenticated users; users only manage their own follows.
 drop policy if exists "sa_follows_read" on public.sa_follows;
@@ -184,11 +184,11 @@ create policy "sa_follows_read" on public.sa_follows
 
 drop policy if exists "sa_follows_insert_own" on public.sa_follows;
 create policy "sa_follows_insert_own" on public.sa_follows
-  for insert to authenticated with check (follower_id = auth.uid());
+  for insert to authenticated with check (follower_id = (select auth.uid()));
 
 drop policy if exists "sa_follows_delete_own" on public.sa_follows;
 create policy "sa_follows_delete_own" on public.sa_follows
-  for delete to authenticated using (follower_id = auth.uid());
+  for delete to authenticated using (follower_id = (select auth.uid()));
 
 -- Coin is a reaction only, not money or a purchasable balance.
 drop policy if exists "sa_coin_read" on public.sa_coin_reactions;
@@ -197,17 +197,17 @@ create policy "sa_coin_read" on public.sa_coin_reactions
 
 drop policy if exists "sa_coin_insert_own" on public.sa_coin_reactions;
 create policy "sa_coin_insert_own" on public.sa_coin_reactions
-  for insert to authenticated with check (user_id = auth.uid());
+  for insert to authenticated with check (user_id = (select auth.uid()));
 
 drop policy if exists "sa_coin_delete_own" on public.sa_coin_reactions;
 create policy "sa_coin_delete_own" on public.sa_coin_reactions
-  for delete to authenticated using (user_id = auth.uid());
+  for delete to authenticated using (user_id = (select auth.uid()));
 
 -- Comments: authors manage their own; approved comments are readable.
 drop policy if exists "sa_comments_read_approved_or_own" on public.sa_comments;
 create policy "sa_comments_read_approved_or_own" on public.sa_comments
   for select to authenticated using (
-    author_id = auth.uid()
+    author_id = (select auth.uid())
     or (
       moderation_status = 'approved'
       and exists (
@@ -220,7 +220,7 @@ create policy "sa_comments_read_approved_or_own" on public.sa_comments
 drop policy if exists "sa_comments_insert_own" on public.sa_comments;
 create policy "sa_comments_insert_own" on public.sa_comments
   for insert to authenticated with check (
-    author_id = auth.uid()
+    author_id = (select auth.uid())
     and exists (
       select 1 from public.sa_posts p
       where p.id = sa_comments.post_id
@@ -229,33 +229,33 @@ create policy "sa_comments_insert_own" on public.sa_comments
 
 drop policy if exists "sa_comments_update_own" on public.sa_comments;
 create policy "sa_comments_update_own" on public.sa_comments
-  for update to authenticated using (author_id = auth.uid()) with check (author_id = auth.uid());
+  for update to authenticated using (author_id = (select auth.uid())) with check (author_id = (select auth.uid()));
 
 drop policy if exists "sa_comments_delete_own" on public.sa_comments;
 create policy "sa_comments_delete_own" on public.sa_comments
-  for delete to authenticated using (author_id = auth.uid());
+  for delete to authenticated using (author_id = (select auth.uid()));
 
 -- Block lists are private to the blocker.
 drop policy if exists "sa_blocks_read_own" on public.sa_blocks;
 create policy "sa_blocks_read_own" on public.sa_blocks
-  for select to authenticated using (blocker_id = auth.uid());
+  for select to authenticated using (blocker_id = (select auth.uid()));
 
 drop policy if exists "sa_blocks_insert_own" on public.sa_blocks;
 create policy "sa_blocks_insert_own" on public.sa_blocks
-  for insert to authenticated with check (blocker_id = auth.uid());
+  for insert to authenticated with check (blocker_id = (select auth.uid()));
 
 drop policy if exists "sa_blocks_delete_own" on public.sa_blocks;
 create policy "sa_blocks_delete_own" on public.sa_blocks
-  for delete to authenticated using (blocker_id = auth.uid());
+  for delete to authenticated using (blocker_id = (select auth.uid()));
 
 -- Reports are private to the reporter. Staff review must use a separately secured role.
 drop policy if exists "sa_reports_read_own" on public.sa_reports;
 create policy "sa_reports_read_own" on public.sa_reports
-  for select to authenticated using (reporter_id = auth.uid());
+  for select to authenticated using (reporter_id = (select auth.uid()));
 
 drop policy if exists "sa_reports_insert_own" on public.sa_reports;
 create policy "sa_reports_insert_own" on public.sa_reports
-  for insert to authenticated with check (reporter_id = auth.uid());
+  for insert to authenticated with check (reporter_id = (select auth.uid()));
 
 grant select on public.sa_profiles to authenticated;
 grant insert (user_id, username, display_name, bio, avatar_path, is_private) on public.sa_profiles to authenticated;
