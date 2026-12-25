@@ -1,6 +1,7 @@
 -- Social Arcade: initial application schema
--- Apply only to the dedicated Social Arcade Supabase project.
--- This migration intentionally does not modify authentication providers or storage buckets.
+-- Apply to the shared LinErse Supabase project.
+-- Social Arcade uses only sa_* tables; LinErse tables, Auth users, and storage remain untouched.
+-- Both apps share Auth identity/session, while app-specific profile/content data stays isolated.
 
 create extension if not exists pgcrypto;
 
@@ -29,34 +30,6 @@ alter table public.sa_profiles
 create unique index if not exists sa_profiles_username_lower_uidx
   on public.sa_profiles (lower(username))
   where username is not null;
-
--- Keep the privileged trigger function outside the exposed public API schema.
-create schema if not exists private;
-
--- Create a profile automatically for each new Auth user.
-create or replace function private.sa_handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $sa$
-begin
-  insert into public.sa_profiles (user_id, display_name)
-  values (
-    new.id,
-    coalesce(nullif(left(trim(new.raw_user_meta_data ->> 'display_name'), 40), ''), 'Jugador')
-  )
-  on conflict (user_id) do nothing;
-  return new;
-end;
-$sa$;
-
-revoke all on function private.sa_handle_new_user() from public, anon, authenticated;
-
-drop trigger if exists sa_auth_user_created on auth.users;
-create trigger sa_auth_user_created
-  after insert on auth.users
-  for each row execute procedure private.sa_handle_new_user();
 
 create table if not exists public.sa_posts (
   id uuid primary key default gen_random_uuid(),
