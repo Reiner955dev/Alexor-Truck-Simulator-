@@ -99,5 +99,6 @@ data class SocialArcadeProfileRow(
     @SerialName("display_name") val displayName: String = "Jugador",
     @SerialName("bio") val bio: String = "",
     @SerialName("avatar_path") val avatarPath: String? = null,
-    @SerialName("is_private") val isPrivate: Boolean = false
+    @SerialName("is_private") val isPrivate: Boolean = false,
+    @SerialName("is_verified") val isVerified: Boolean = false
 )
