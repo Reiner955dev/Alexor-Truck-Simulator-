@@ -53,6 +53,7 @@ object SocialArcadeBackend {
             this.password = password
             data = buildJsonObject {
                 put("display_name", displayName.trim())
+                put("full_name", displayName.trim())
                 put("signup_app", "social_arcade")
             }
         }
