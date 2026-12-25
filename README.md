@@ -32,7 +32,7 @@ The repository contains a working Android **debug build** and UI foundations. Th
 - Shared Supabase Auth client points to the existing LinErse Supabase project.
 - Social Arcade's own `sa_*` database tables are applied in that shared project; the existing LinErse `profiles` table is unchanged.
 - RLS is enabled on all seven Social Arcade tables; Supabase security and performance checks currently report no issues.
-- Email/password sign-up and sign-in, Google OAuth launch, PKCE deep-link handling, and Social Arcade profile creation are implemented in the Android source. Their end-to-end device flow is still awaiting a successful CI build and OAuth redirect allowlist verification.
+- Email/password sign-up and sign-in, Google OAuth launch, PKCE deep-link handling, and Social Arcade profile creation are implemented in the Android source. The Kotlin integration build passed; the latest callback/badge refinements are still in CI. Add `socialarcade://auth-callback` to the shared Supabase Auth Redirect URLs allowlist before device testing.
 
 ### Still pending
 - End-to-end email confirmation, Google callback and session restoration tests on Android.
