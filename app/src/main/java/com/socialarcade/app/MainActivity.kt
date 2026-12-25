@@ -254,7 +254,27 @@ private fun SocialArcadeApp() {
             },
             notice = notice
         )
-        "app" -> MainAppShell(displayName = displayName.trim(), handle = handle.trim(), isVerified = isVerified)
+        "app" -> MainAppShell(
+            displayName = displayName.trim(),
+            handle = handle.trim(),
+            isVerified = isVerified,
+            onSignOut = {
+                scope.launch {
+                    try {
+                        SocialArcadeBackend.signOut()
+                        stage = "welcome"
+                        email = ""
+                        password = ""
+                        displayName = ""
+                        handle = ""
+                        isVerified = false
+                        notice = "Has cerrado sesión."
+                    } catch (error: Exception) {
+                        notice = error.message ?: "No se pudo cerrar sesión."
+                    }
+                }
+            }
+        )
         else -> AuthWelcomeScreen(
             notice = notice,
             onGoogle = googleSignIn,
@@ -359,7 +379,7 @@ private fun ArcadeInput(value: String, onValueChange: (String) -> Unit, hint: St
 }
 
 @Composable
-private fun MainAppShell(displayName: String, handle: String, isVerified: Boolean) {
+private fun MainAppShell(displayName: String, handle: String, isVerified: Boolean, onSignOut: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = context as? Activity
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -414,7 +434,7 @@ private fun MainAppShell(displayName: String, handle: String, isVerified: Boolea
                         selectedTab = 7
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
-                    4 -> ProfileScreen(displayName = displayName, handle = handle, isVerified = isVerified, onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
+                    4 -> ProfileScreen(displayName = displayName, handle = handle, isVerified = isVerified, onSignOut = onSignOut, onStudio = { selectedTab = 5 }, onSettings = { selectedTab = 6 }, onLive = {
                         selectedTab = 7
                         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     })
@@ -885,7 +905,7 @@ private fun LiveDirectoryScreen(onCreateLive: () -> Unit) {
 }
 
 @Composable
-private fun ProfileScreen(displayName: String, handle: String, isVerified: Boolean, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
+private fun ProfileScreen(displayName: String, handle: String, isVerified: Boolean, onSignOut: () -> Unit, onStudio: () -> Unit, onSettings: () -> Unit, onLive: () -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf("Publicaciones") }
     var localName by rememberSaveable { mutableStateOf(displayName) }
@@ -924,6 +944,7 @@ private fun ProfileScreen(displayName: String, handle: String, isVerified: Boole
                     DropdownMenuItem(text = { Text("Estudio de creador") }, onClick = { menuExpanded = false; onStudio() })
                     DropdownMenuItem(text = { Text("Iniciar un directo") }, onClick = { menuExpanded = false; onLive() })
                     DropdownMenuItem(text = { Text("Configuración y privacidad") }, onClick = { menuExpanded = false; onSettings() })
+                    DropdownMenuItem(text = { Text("Cerrar sesión") }, onClick = { menuExpanded = false; onSignOut() })
                 }
             }
         }
