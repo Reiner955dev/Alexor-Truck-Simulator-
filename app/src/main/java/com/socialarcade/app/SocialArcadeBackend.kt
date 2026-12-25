@@ -9,7 +9,7 @@ import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.filter.FilterOperator
+import io.github.jan.supabase.postgrest.query.filter.eq
 import io.github.jan.supabase.postgrest.result.decodeList
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -62,14 +62,16 @@ object SocialArcadeBackend {
         client.auth.signInWith(Google)
     }
 
-    suspend fun hasSocialArcadeProfile(userId: String): Boolean {
-        val rows = client.from("sa_profiles").select {
+    suspend fun getSocialArcadeProfile(userId: String): SocialArcadeProfileRow? {
+        return client.from("sa_profiles").select {
             filter {
                 eq("user_id", userId)
             }
-        }.decodeList<SocialArcadeProfileRow>()
-        return rows.isNotEmpty()
+        }.decodeList<SocialArcadeProfileRow>().firstOrNull()
     }
+
+    suspend fun hasSocialArcadeProfile(userId: String): Boolean =
+        getSocialArcadeProfile(userId) != null
 
     suspend fun saveSocialArcadeProfile(userId: String, username: String, displayName: String) {
         client.from("sa_profiles").insert(
