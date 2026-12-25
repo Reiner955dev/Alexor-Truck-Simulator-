@@ -325,10 +325,10 @@ private fun ProfileSetupScreen(
                 BasicTextField(value = handle, onValueChange = onHandleChange, singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.bodyLarge.copy(color = ArcadeText), decorationBox = { inner -> Box { if (handle.isEmpty()) Text("tu_usuario", color = ArcadeMuted); inner() } })
             }
         }
-        Text("En la versión conectada comprobaremos la disponibilidad de @usuario antes de guardarlo.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
+        Text("Tu @usuario debe tener entre 3 y 20 caracteres. Comprobaremos que esté disponible antes de guardarlo.", color = ArcadeMuted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(20.dp))
         Button(onClick = onContinue, enabled = displayName.trim().length in 2..40 && handle.length in 3..20, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = ArcadeCyan, contentColor = ArcadeBackground), shape = RoundedCornerShape(14.dp)) {
-            Text("Entrar a demo (sin cuenta guardada)", fontWeight = FontWeight.Bold)
+            Text("Guardar perfil y entrar", fontWeight = FontWeight.Bold)
         }
         if (notice.isNotBlank()) Text(notice, color = ArcadeMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
     }
