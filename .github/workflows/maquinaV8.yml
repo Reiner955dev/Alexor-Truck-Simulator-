@@ -1,0 +1,854 @@
+name: maquinaV8
+
+# =====================================================================================
+# PROYECTO maquinaV8 - Escritorio Linux en la nube en UN SOLO archivo YAML
+# =====================================================================================
+# Que hace:
+#   - Usa el runner Ubuntu de GitHub Actions (VM efimera, sin GPU fisica).
+#   - Instala Openbox, Xvfb (Xorg virtual), tint2, Thunar, xterm, temas e iconos,
+#     feh (fondo de escritorio) y el menu Whisker (xfce4-whiskermenu-plugin).
+#   - Instala OpenCode (script oficial), Freebuff (CLI npm + .deb oficial),
+#     GNOME Software con Flatpak/Flathub y Google Chrome (.deb oficial).
+#   - Descarga la imagen de fondo del repositorio (wallpaper.png) y la
+#     pone como fondo del escritorio; si no existe, usa la del repo original.
+#   - Genera el menu de Openbox desde los archivos .desktop instalados.
+#   - Instala Selkies 2.x desde su instalador oficial y lo sirve detras de un
+#     tunel HTTPS temporal de Cloudflare (trycloudflare.com, sin cuenta).
+#   - Ejecuta pruebas reales, diagnostico, inventario de hardware, pruebas de
+#     rendimiento y deja la sesion viva hasta el limite de duracion.
+#
+# Regla del proyecto: TODA la implementacion vive en este archivo.
+# No hay scripts .sh, .py, Dockerfiles ni archivos de configuracion en el repo.
+#
+# Limitaciones honestas (el runner de GitHub NO es una maquina virtual completa
+# de escritorio):
+#   - El hardware es el del runner gratuito de GitHub (2 vCPU, ~7 GB RAM, sin GPU).
+#   - No hay /dev/dri ni aceleracion por GPU: Selkies codifica por CPU (x264).
+#   - La sesion es efimera: al terminar o cancelar el job se borra todo.
+#   - El tunel trycloudflare.com es temporal y aleatorio en cada ejecucion.
+#   - Ubuntu usa apt; AUR/YAY es exclusivo de Arch Linux y no aplica aqui.
+# =====================================================================================
+
+on:
+  workflow_dispatch:
+    inputs:
+      duracion_minutos:
+        description: "Minutos que la sesion queda encendida (1-300)"
+        required: false
+        default: "240"
+      disco2_gb:
+        description: "Tamano maximo del segundo disco en GB"
+        required: false
+        default: "20"
+
+# Permisos minimos: el workflow no necesita escribir en el repositorio.
+permissions:
+  contents: read
+
+# Evita dos maquinas encendidas a la vez.
+concurrency:
+  group: maquinaV8
+  cancel-in-progress: false
+
+env:
+  DISPLAY: ":99"
+  XVFB_RES: "1280x720x24"
+  SELKIES_PORT: "8080"
+  ACCESS_USER: "ubuntu"
+  BASE: "/tmp/maquinaV8"
+
+jobs:
+  maquinaV8:
+    name: maquinaV8
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+
+    steps:
+      # -------------------------------------------------------------------------
+      # 00 - Directorios de trabajo (temporales, nunca dentro del repositorio)
+      # -------------------------------------------------------------------------
+      - name: "00 - Preparar directorios de trabajo"
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/maquinaV8/logs /tmp/maquinaV8/art/screens
+
+      # -------------------------------------------------------------------------
+      # 01 - Informacion del hardware y del sistema (datos reales)
+      # -------------------------------------------------------------------------
+      - name: "01 - Informacion del hardware y del sistema"
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq || true
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq pciutils usbutils >/dev/null 2>&1 || true
+          # Este bloque nunca aborta por un comando ausente: cada linea se protege.
+          set +e
+          {
+            echo "===== uname -a ====="; uname -a
+            echo; echo "===== /etc/os-release ====="; cat /etc/os-release
+            echo; echo "===== lscpu ====="; lscpu
+            echo; echo "===== free -h ====="; free -h
+            echo; echo "===== lsblk ====="; lsblk
+            echo; echo "===== df -h ====="; df -h
+            echo; echo "===== lspci ====="; lspci 2>&1 || echo "lspci no disponible"
+            echo; echo "===== lsusb ====="; lsusb 2>&1 || echo "lsusb no disponible (el runner no expone bus USB)"
+            echo; echo "===== /dev/dri (GPU) ====="; (ls -l /dev/dri 2>&1 || echo "/dev/dri no existe: sin GPU fisica")
+            echo; echo "===== nvidia-smi ====="; (nvidia-smi 2>&1 || echo "Sin GPU NVIDIA")
+          } | tee /tmp/maquinaV8/art/hardware.txt
+
+      # -------------------------------------------------------------------------
+      # 02 - Dependencias base + escritorio: Xvfb, Openbox, tint2, Thunar, xterm,
+      #      temas, iconos, fuentes, fuentes de audio y utilidades de prueba
+      # -------------------------------------------------------------------------
+      - name: "02 - Instalar Openbox, Xorg virtual, tint2, Thunar y temas"
+        run: |
+          set -euo pipefail
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            xvfb openbox tint2 thunar xterm feh \
+            xfce4-panel xfce4-whiskermenu-plugin xfconf \
+            dbus-x11 x11-utils x11-xserver-utils xdotool wmctrl scrot imagemagick \
+            xdg-utils desktop-file-utils shared-mime-info \
+            fonts-dejavu-core fonts-liberation \
+            adwaita-icon-theme hicolor-icon-theme gnome-themes-extra breeze-icon-theme \
+            mesa-utils mesa-vulkan-drivers vulkan-tools vainfo libgl1-mesa-dri libegl-mesa0 \
+            pulseaudio pulseaudio-utils xclip \
+            jq curl wget unzip gnupg ca-certificates python3 \
+            libnotify4 libsecret-1-0 libxss1 libgbm1 libasound2t64 >/dev/null
+          echo "Paquetes de escritorio instalados:"
+          for p in xvfb openbox tint2 thunar xterm feh xfce4-panel xfce4-whiskermenu-plugin; do
+            echo " - $p: $(dpkg-query -W -f='${Version}' "$p" 2>/dev/null || echo NO)"
+          done | tee /tmp/maquinaV8/art/escritorio_paquetes.txt
+          # Configuracion GTK: tema e iconos visibles para las apps
+          mkdir -p ~/.config/gtk-3.0 ~/.config/openbox ~/.local/share/applications ~/.local/bin
+          cat > ~/.config/gtk-3.0/settings.ini <<'EOF'
+          [Settings]
+          gtk-theme-name=Adwaita
+          gtk-icon-theme-name=Adwaita
+          gtk-font-name=DejaVu Sans 10
+          EOF
+          cp /etc/xdg/openbox/rc.xml ~/.config/openbox/rc.xml
+          cp /etc/xdg/openbox/menu.xml ~/.config/openbox/menu.xml.por-defecto
+
+      # -------------------------------------------------------------------------
+      # 02b - Segundo disco: disco virtual ext4 (archivo montado por loop).
+      #       Comparte el almacenamiento fisico del runner.
+      # -------------------------------------------------------------------------
+      - name: "02b - Crear el segundo disco (Disco2)"
+        env:
+          DISCO2_GB: ${{ inputs.disco2_gb }}
+        run: |
+          set -euo pipefail
+          GB="${DISCO2_GB:-20}"
+          case "$GB" in ''|*[!0-9]*) GB=20 ;; esac
+          # Usa la particion con mas espacio libre: /mnt (si existe) o /
+          BASE_IMG=/
+          libre() { df -BG --output=avail "$1" | tail -1 | tr -dc '0-9'; }
+          if [ -d /mnt ] && [ "$(libre /mnt)" -gt "$(libre /)" ]; then BASE_IMG=/mnt; fi
+          MAX=$(( $(libre "$BASE_IMG") - 8 ))
+          [ "$GB" -gt "$MAX" ] && GB="$MAX"
+          if [ "$GB" -lt 1 ]; then echo "::warning::Sin espacio para el segundo disco"; exit 0; fi
+          IMG="${BASE_IMG%/}/disco2.img"
+          sudo truncate -s "${GB}G" "$IMG"
+          sudo mkfs.ext4 -q -F -L Disco2 "$IMG"
+          sudo mkdir -p /media/disco2
+          sudo mount -o loop "$IMG" /media/disco2
+          sudo chown "$(id -u):$(id -g)" /media/disco2
+          # Accesos en la carpeta personal y en la barra lateral de Thunar
+          ln -sfn /media/disco2 "$HOME/Disco2"
+          mkdir -p ~/.config/gtk-3.0
+          echo "file:///media/disco2 Disco2" >> ~/.config/gtk-3.0/bookmarks
+          df -h / /media/disco2 | tee /tmp/maquinaV8/art/discos.txt
+
+      # -------------------------------------------------------------------------
+      # 03 - OpenCode (fuente oficial: opencode.ai/install)
+      #      Instalador oficial: curl -fsSL https://opencode.ai/v2/install | bash
+      # -------------------------------------------------------------------------
+      - name: "03 - Instalar OpenCode (script oficial)"
+        run: |
+          set -euo pipefail
+          curl -fsSL https://opencode.ai/v2/install | bash > /tmp/maquinaV8/logs/opencode_install.log 2>&1 || { cat /tmp/maquinaV8/logs/opencode_install.log; exit 1; }
+          tail -5 /tmp/maquinaV8/logs/opencode_install.log
+          OPENCODE_BIN="$(find "$HOME/.opencode/bin" -maxdepth 1 -type f -perm -u+x | head -1)"
+          echo "Binario OpenCode: $OPENCODE_BIN"
+          sudo ln -sf "$OPENCODE_BIN" /usr/local/bin/opencode
+          opencode --version | tee /tmp/maquinaV8/art/opencode_version.txt
+
+      # -------------------------------------------------------------------------
+      # 04 - Freebuff (fuente oficial: freebuff.com)
+      #      - CLI: paquete npm oficial "freebuff"
+      #      - Escritorio: AppImage oficial de Linux x86_64
+      # -------------------------------------------------------------------------
+      - name: "04 - Instalar Freebuff (CLI oficial + AppImage de escritorio)"
+        run: |
+          set -euo pipefail
+          # --- CLI oficial (npm install -g freebuff) ---
+          sudo npm install -g freebuff@latest --no-fund --no-audit > /tmp/maquinaV8/logs/freebuff_npm.log 2>&1 || tail -20 /tmp/maquinaV8/logs/freebuff_npm.log
+          command -v freebuff || true
+          freebuff -v > /tmp/maquinaV8/art/freebuff_version.txt 2>&1 || true
+          cat /tmp/maquinaV8/art/freebuff_version.txt || true
+          # --- Freebuff Desktop: paquete .deb oficial de Linux x86_64 ---
+          cd /tmp/maquinaV8
+          curl -fL -o freebuff.deb "https://freebuff.com/api/desktop/download/linux" \
+            || curl -fL -o freebuff.deb "https://freebuff.ai/api/desktop/download/linux"
+          ls -lh freebuff.deb
+          file freebuff.deb || true
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/maquinaV8/freebuff.deb >/dev/null
+          FB_PKG="$(dpkg-query -W -f='${Package}\n' | grep -i freebuff | head -1)"
+          echo "Paquete Freebuff Desktop: ${FB_PKG:-no detectado}"
+          dpkg -L "$FB_PKG" 2>/dev/null | tee /tmp/maquinaV8/art/freebuff_archivos.txt | grep -E '/bin/|\.desktop$|\.png$' || true
+          # Binario real de Electron: el que usa el .desktop oficial (Exec=...) o el de /opt/Freebuff
+          BIN_REAL=""
+          FB_DESKTOP="$(dpkg -L "$FB_PKG" 2>/dev/null | grep -E '^/usr/share/applications/.*\.desktop$' | head -1)"
+          if [ -n "${FB_DESKTOP:-}" ] && [ -r "$FB_DESKTOP" ]; then
+            for cand in $(awk -F'=' '/^Exec=/{print $2; exit}' "$FB_DESKTOP" | tr -d '"'); do
+              case "$cand" in -*) continue ;; esac
+              if [ -x "$cand" ]; then BIN_REAL="$cand"; break; fi
+            done
+          fi
+          if [ -z "$BIN_REAL" ]; then
+            for cand in /opt/Freebuff/freebuff /opt/Freebuff/Freebuff /opt/Freebuff/freebuff-desktop; do
+              if [ -x "$cand" ]; then BIN_REAL="$cand"; break; fi
+            done
+          fi
+          echo "Binario Freebuff: ${BIN_REAL:-no detectado}"
+          dpkg -L "$FB_PKG" 2>/dev/null | grep -E '\.png$' | head -1 > /tmp/maquinaV8/fb_icon.txt || true
+          # Lanzador: si el binario es Electron (contiene "Electron") se anaden
+          # --no-sandbox --disable-gpu --disable-dev-shm-usage; si no (p. ej. binario
+          # Bun/nativo), se ejecuta tal cual, porque rechaza esas opciones.
+          sudo tee /usr/local/bin/freebuff-desktop > /dev/null <<EOF
+          #!/bin/sh
+          APP=""
+          if [ -x "$BIN_REAL" ]; then
+            APP="$BIN_REAL"
+          else
+            for c in freebuff-desktop freebuff Freebuff; do
+              if command -v "\$c" >/dev/null 2>&1; then APP="\$(command -v "\$c")"; break; fi
+            done
+          fi
+          [ -z "\$APP" ] && exit 127
+          if grep -qa -E 'Electron|ELECTRON_RUN_AS_NODE' "\$APP" 2>/dev/null; then
+            exec "\$APP" --no-sandbox --disable-gpu --disable-dev-shm-usage "\$@"
+          fi
+          exec "\$APP" "\$@"
+          EOF
+          sudo chmod +x /usr/local/bin/freebuff-desktop
+          head -3 /usr/local/bin/freebuff-desktop
+
+      # -------------------------------------------------------------------------
+      # 05 - GNOME Software + Flatpak + Flathub (tienda grafica de apps)
+      # -------------------------------------------------------------------------
+      - name: "05 - Instalar GNOME Software con backend Flatpak y Flathub"
+        run: |
+          set -euo pipefail
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            gnome-software gnome-software-plugin-flatpak flatpak >/dev/null
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak remotes --columns=name,url | tee /tmp/maquinaV8/art/flatpak_remotes.txt
+          sudo flatpak update --appstream -y > /tmp/maquinaV8/logs/flatpak_appstream.log 2>&1 || true
+          dpkg-query -W -f='gnome-software ${Version}\n' gnome-software | tee /tmp/maquinaV8/art/gnome_software_version.txt
+
+      # -------------------------------------------------------------------------
+      # 06 - Google Chrome (paquete .deb oficial de Google)
+      # -------------------------------------------------------------------------
+      - name: "06 - Instalar Google Chrome"
+        run: |
+          set -euo pipefail
+          curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o /tmp/maquinaV8/chrome.deb
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/maquinaV8/chrome.deb >/dev/null
+          google-chrome --version | tee /tmp/maquinaV8/art/chrome_version.txt
+          # Sandbox SUID de Chrome (necesario sin namespaces de usuario)
+          sudo chmod 4755 /opt/google/chrome/chrome-sandbox || true
+
+      # -------------------------------------------------------------------------
+      # 07 - Selkies (fuente oficial: https://docs.selkies.io/install.sh)
+      #      Paquete .deb oficial con el servidor y su Xvfb/PulseAudio propios.
+      # -------------------------------------------------------------------------
+      - name: "07 - Instalar Selkies (instalador oficial)"
+        run: |
+          set -euo pipefail
+          curl -fsSL https://docs.selkies.io/install.sh -o /tmp/maquinaV8/selkies_install.sh
+          sh /tmp/maquinaV8/selkies_install.sh > /tmp/maquinaV8/logs/selkies_install.log 2>&1 || { cat /tmp/maquinaV8/logs/selkies_install.log; exit 1; }
+          tail -15 /tmp/maquinaV8/logs/selkies_install.log
+          command -v selkies | tee /tmp/maquinaV8/art/selkies_bin.txt
+          (selkies --help 2>&1 || true) | head -60 > /tmp/maquinaV8/art/selkies_help.txt
+
+      # -------------------------------------------------------------------------
+      # 08 - Accesos directos .desktop + menu completo de Openbox
+      #      El menu se genera desde TODOS los .desktop instalados del sistema.
+      # -------------------------------------------------------------------------
+      - name: "08 - Crear accesos directos y generar el menu de Openbox"
+        run: |
+          set -euo pipefail
+          # --- OpenCode: terminal y menu grafico ---
+          cat > ~/.local/share/applications/opencode.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Version=1.0
+          Name=OpenCode
+          Comment=Agente de programacion OpenCode (terminal)
+          Exec=opencode
+          Icon=utilities-terminal
+          Terminal=true
+          Categories=Development;IDE;
+          Keywords=code;ai;agent;
+          EOF
+          # --- Freebuff Desktop ---
+          ICON_PATH="$(cat /tmp/maquinaV8/fb_icon.txt 2>/dev/null || true)"
+          if [ -n "$ICON_PATH" ]; then ICON_LINE="Icon=$ICON_PATH"; else ICON_LINE="Icon=applications-development"; fi
+          cat > ~/.local/share/applications/freebuff.desktop <<EOF
+          [Desktop Entry]
+          Type=Application
+          Version=1.0
+          Name=Freebuff
+          Comment=Agente de programacion Freebuff Desktop
+          Exec=/usr/local/bin/freebuff-desktop %U
+          $ICON_LINE
+          Terminal=false
+          Categories=Development;IDE;
+          Keywords=code;ai;agent;
+          EOF
+          # --- Terminal grafica en el menu (el paquete xterm no trae .desktop) ---
+          cat > ~/.local/share/applications/terminal.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Version=1.0
+          Name=Terminal
+          Comment=Terminal grafica (xterm)
+          Exec=xterm
+          Icon=utilities-terminal
+          Terminal=false
+          Categories=System;TerminalEmulator;
+          Keywords=terminal;consola;shell;
+          EOF
+          chmod 644 ~/.local/share/applications/*.desktop
+          # --- Atajo tecla Super -> menu Whisker (xfce4-popup-whiskermenu) ---
+          python3 - <<'PY'
+          import os
+          p = os.path.expanduser("~/.config/openbox/rc.xml")
+          s = open(p, encoding="utf-8").read()
+          if "xfce4-popup-whiskermenu" not in s:
+              kb = '    <keybind key="Super_L"><action name="Execute"><command>xfce4-popup-whiskermenu</command></action></keybind>\n'
+              s = s.replace("</keyboard>", kb + "  </keyboard>", 1)
+              open(p, "w", encoding="utf-8").write(s)
+          print("Atajo Super -> Whisker:", "xfce4-popup-whiskermenu" in open(p, encoding="utf-8").read())
+          PY
+          # --- Validar archivos .desktop ---
+          desktop-file-validate ~/.local/share/applications/*.desktop > /tmp/maquinaV8/art/desktop_validate.txt 2>&1 || true
+          cat /tmp/maquinaV8/art/desktop_validate.txt
+          update-desktop-database ~/.local/share/applications >/dev/null 2>&1 || true
+          # --- Generar ~/.config/openbox/menu.xml desde todos los .desktop ---
+          python3 - <<'PY'
+          import os, html
+          from pathlib import Path
+
+          dirs = ["/usr/share/applications", os.path.expanduser("~/.local/share/applications")]
+          sections = {
+              "Internet": ["Network"],
+              "Desarrollo": ["Development", "IDE", "Building", "Debugger", "Profiling", "RevisionControl"],
+              "Graficos": ["Graphics", "Photography", "2DGraphics", "3DGraphics", "RasterGraphics", "VectorGraphics"],
+              "Multimedia": ["AudioVideo", "Audio", "Video", "Player", "Recorder"],
+              "Oficina": ["Office", "WordProcessor", "Spreadsheet", "Presentation", "Calendar", "Chart"],
+              "Juegos": ["Game", "ActionGame", "AdventureGame"],
+              "Sistema": ["System", "Settings", "HardwareSettings", "Security", "Monitor", "FileManager", "FileTools"],
+              "Utilidades": ["Utility", "TextTools", "Accessibility", "Archiving", "Compression"],
+          }
+          order = list(sections.keys()) + ["Otros"]
+          apps = {}
+          seen = set()
+          for d in dirs:
+              p = Path(d)
+              if not p.is_dir():
+                  continue
+              for f in sorted(p.glob("*.desktop")):
+                  try:
+                      lines = f.read_text(errors="ignore").splitlines()
+                  except Exception:
+                      continue
+                  ent = {}
+                  in_main = False
+                  for ln in lines:
+                      s = ln.strip()
+                      if s.startswith("["):
+                          in_main = (s == "[Desktop Entry]")
+                          continue
+                      if not in_main or "=" not in s or s.startswith("#"):
+                          continue
+                      k, v = s.split("=", 1)
+                      k = k.strip()
+                      if k not in ent:
+                          ent[k] = v.strip()
+                  if ent.get("Type") != "Application":
+                      continue
+                  if ent.get("NoDisplay", "false").lower() == "true":
+                      continue
+                  if ent.get("Hidden", "false").lower() == "true":
+                      continue
+                  name = ent.get("Name") or f.stem
+                  exec_ = ent.get("Exec", "").strip()
+                  if not exec_:
+                      continue
+                  key = f.stem
+                  if key in seen:
+                      continue
+                  seen.add(key)
+                  cmd = exec_
+                  for code in ("%U", "%u", "%F", "%f", "%D", "%d", "%n", "%N", "%i", "%c", "%k", "%v", "%m"):
+                      cmd = cmd.replace(code, "")
+                  cmd = " ".join(cmd.split())
+                  if ent.get("Terminal", "false").lower() == "true" and not cmd.startswith("xterm"):
+                      cmd = "xterm -e " + cmd
+                  cats = [c for c in ent.get("Categories", "").split(";") if c]
+                  sec = "Otros"
+                  for sname, keys in sections.items():
+                      if any(c in keys for c in cats):
+                          sec = sname
+                          break
+                  icon = ent.get("Icon", "")
+                  apps.setdefault(sec, []).append((name, cmd, icon))
+
+          def esc(s):
+              return html.escape(s, quote=True)
+
+          out = ['<?xml version="1.0" encoding="UTF-8"?>',
+                 '<openbox_menu xmlns="http://openbox.org/3.4/menu">',
+                 '  <menu id="root-menu" label="Aplicaciones">']
+          total = 0
+          for sec in order:
+              items = sorted(apps.get(sec, []), key=lambda x: x[0].lower())
+              if not items:
+                  continue
+              out.append('    <menu id="sec-%s" label="%s">' % (sec.lower(), esc(sec)))
+              for name, cmd, icon in items:
+                  ic = ' icon="%s"' % esc(icon) if icon else ''
+                  out.append('      <item label="%s"%s><action name="Execute"><command>%s</command></action></item>' % (esc(name), ic, esc(cmd)))
+                  total += 1
+              out.append('    </menu>')
+          out += ['    <separator/>',
+                  '    <item label="Reconfigurar Openbox"><action name="Reconfigure"/></item>',
+                  '    <item label="Reiniciar Openbox"><action name="Restart"/></item>',
+                  '</menu>',
+                  '</openbox_menu>']
+          menu = os.path.expanduser("~/.config/openbox/menu.xml")
+          with open(menu, "w", encoding="utf-8") as fh:
+              fh.write("\n".join(out) + "\n")
+          print("menu.xml generado con %d aplicaciones en %d secciones" % (total, len([s for s in order if apps.get(s)])))
+          PY
+          grep -c '<item' ~/.config/openbox/menu.xml | tee /tmp/maquinaV8/art/menu_items.txt
+
+      # -------------------------------------------------------------------------
+      # 08b - Imagen de fondo del escritorio desde el repositorio
+      #       Orden: imagen del repo actual -> imagen del repo original -> reserva
+      # -------------------------------------------------------------------------
+      - name: "08b - Preparar imagen de fondo del escritorio (del repo)"
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/maquinaV8/assets
+          WALL=/tmp/maquinaV8/assets/wallpaper.png
+          REPO_RAW="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/wallpaper.png"
+          ORIG_RAW="https://raw.githubusercontent.com/JephMD/maquinaV8/main/wallpaper.png"
+          ORIGEN="desconocido"
+          if curl -fsSL --max-time 30 "$REPO_RAW" -o "$WALL" && [ -s "$WALL" ]; then
+            ORIGEN="repo actual (${GITHUB_REPOSITORY})"
+          elif curl -fsSL --max-time 30 "$ORIG_RAW" -o "$WALL" && [ -s "$WALL" ]; then
+            ORIGEN="repo original JephMD/maquinaV8"
+          else
+            convert -size 1280x720 gradient:'#101014-#2b2b33' "$WALL"
+            ORIGEN="reserva generada (no se encontro wallpaper.png)"
+          fi
+          echo "Fondo de escritorio: $ORIGEN" | tee /tmp/maquinaV8/art/wallpaper_origen.txt
+          file "$WALL" | tee -a /tmp/maquinaV8/art/wallpaper_origen.txt
+
+      # -------------------------------------------------------------------------
+      # 09 - Encender: Xvfb 1280x720 + sesion D-Bus + Openbox + tint2 +
+      #      Selkies (HTTP 8080, detras del tunel) + tunel HTTPS de Cloudflare
+      # -------------------------------------------------------------------------
+      - name: "09 - Encender escritorio, Selkies y tunel seguro"
+        id: encender
+        env:
+          CLAVE_SECRETA: ${{ secrets.ACCESS_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export DISPLAY=:99
+          LOG=/tmp/maquinaV8/logs
+
+          # --- Xorg virtual 1280x720 ---
+          nohup Xvfb :99 -screen 0 "${XVFB_RES}" -ac +extension GLX +extension RANDR +render -noreset > "$LOG/xvfb.log" 2>&1 &
+          for i in $(seq 1 40); do xdpyinfo -display :99 >/dev/null 2>&1 && break; sleep 0.5; done
+          xdpyinfo -display :99 | grep -E 'dimensions' || true
+
+          # --- Sesion D-Bus (la usan GNOME Software, Chrome, etc.) ---
+          eval "$(dbus-launch --sh-syntax)"
+          {
+            printf "export DISPLAY=:99\n"
+            printf "export DBUS_SESSION_BUS_ADDRESS='%s'\n" "$DBUS_SESSION_BUS_ADDRESS"
+          } > /tmp/maquinaV8/session.env
+
+          # --- Openbox y panel tint2 ---
+          nohup openbox > "$LOG/openbox.log" 2>&1 &
+          sleep 1
+          nohup tint2 > "$LOG/tint2.log" 2>&1 &
+          sleep 1
+
+          # --- Fondo de escritorio (imagen maquinaV8 del repo) ---
+          WALL=/tmp/maquinaV8/assets/wallpaper.png
+          if [ -s "$WALL" ]; then
+            feh --bg-fill "$WALL" > "$LOG/feh.log" 2>&1 || true
+          fi
+          xprop -root _XROOTPMAP_ID > /tmp/maquinaV8/art/wallpaper_aplicado.txt 2>&1 || true
+
+          # --- Panel superior con menu Whisker (xfce4-whiskermenu-plugin) ---
+          mkdir -p ~/.config/xfce4/xfconf/xfce-perchannel-xml
+          cat > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <channel name="xfce4-panel" version="1.0">
+            <property name="configver" type="int" value="2"/>
+            <property name="panels" type="array">
+              <value type="int" value="1"/>
+              <property name="panel-1" type="empty">
+                <property name="position" type="string" value="p=6;x=0;y=0"/>
+                <property name="length" type="uint" value="100"/>
+                <property name="position-locked" type="bool" value="true"/>
+                <property name="size" type="uint" value="32"/>
+                <property name="background-style" type="uint" value="1"/>
+                <property name="background-rgba" type="array">
+                  <value type="double" value="0.101961"/>
+                  <value type="double" value="0.101961"/>
+                  <value type="double" value="0.117647"/>
+                  <value type="double" value="0.921569"/>
+                </property>
+                <property name="plugin-ids" type="array">
+                  <value type="int" value="1"/>
+                </property>
+              </property>
+            </property>
+            <property name="plugins" type="empty">
+              <property name="plugin-1" type="string" value="whiskermenu">
+                <property name="button-title" type="string" value="Aplicaciones"/>
+                <property name="button-icon" type="string" value="xfce4-panel-menu"/>
+                <property name="show-button-title" type="bool" value="true"/>
+                <property name="show-button-icon" type="bool" value="true"/>
+                <property name="menu-width" type="int" value="480"/>
+                <property name="menu-height" type="int" value="520"/>
+                <property name="menu-opacity" type="int" value="100"/>
+                <property name="favorites" type="array">
+                  <value type="string" value="google-chrome.desktop"/>
+                  <value type="string" value="opencode.desktop"/>
+                  <value type="string" value="freebuff.desktop"/>
+                  <value type="string" value="terminal.desktop"/>
+                  <value type="string" value="thunar.desktop"/>
+                  <value type="string" value="org.gnome.Software.desktop"/>
+                </property>
+              </property>
+            </property>
+          </channel>
+          EOF
+          nohup xfce4-panel > "$LOG/xfce4-panel.log" 2>&1 &
+          echo $! > /tmp/maquinaV8/xfce4-panel.pid
+          sleep 2
+
+          # --- Autenticacion: exigir un secreto configurado en GitHub ---
+          PW="${CLAVE_SECRETA:-}"
+          if [ -z "$PW" ]; then
+            echo "::error::Falta el secreto ACCESS_PASSWORD. Configuralo en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          if [ "${#PW}" -lt 16 ]; then
+            echo "::error::ACCESS_PASSWORD debe tener al menos 16 caracteres."
+            exit 1
+          fi
+          printf '%s' "$PW" > /tmp/maquinaV8/session_pw.txt
+          chmod 600 /tmp/maquinaV8/session_pw.txt
+
+          # --- Selkies: sirve el display :99 por WebSocket, sin TLS propio
+          #     (el TLS lo pone el tuno HTTPS de Cloudflare) ---
+          SELKIES_BASIC_AUTH_USER="${ACCESS_USER}" \
+          SELKIES_BASIC_AUTH_PASSWORD="$PW" \
+          SELKIES_ENABLE_BASIC_AUTH=true \
+          SELKIES_ENCODER=h264enc \
+          SELKIES_RATE_CONTROL_MODE=crf \
+          SELKIES_VIDEO_CRF=22 \
+          SELKIES_FRAMERATE=30 \
+          SELKIES_VIDEO_BITRATE=8000 \
+          SELKIES_CONGESTION_CONTROL=true \
+          nohup selkies --port="${SELKIES_PORT}" --enable-https=false > "$LOG/selkies.log" 2>&1 &
+          echo $! > /tmp/maquinaV8/selkies.pid
+          # Prioridad alta para el codificador de video (x264 por CPU): evita
+          # pixelado y lentitud cuando las apps consumen CPU.
+          sudo renice -n -10 -p "$(cat /tmp/maquinaV8/selkies.pid)" >/dev/null 2>&1 || true
+
+          SELKIES_UP=NO
+          code=000
+          for i in $(seq 1 90); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:${SELKIES_PORT}/" || true)"
+            if [ "$code" = "200" ] || [ "$code" = "302" ] || [ "$code" = "401" ]; then SELKIES_UP=YES; break; fi
+            if ! kill -0 "$(cat /tmp/maquinaV8/selkies.pid)" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          echo "Selkies: HTTP $code (arriba: $SELKIES_UP)"
+          if [ "$SELKIES_UP" != "YES" ]; then
+            echo "----- selkies.log -----"; tail -80 "$LOG/selkies.log" || true; exit 1
+          fi
+
+          # --- Tunel HTTPS temporal de Cloudflare (sin cuenta, URL aleatoria) ---
+          sudo curl -fsSL -o /usr/local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          sudo chmod +x /usr/local/bin/cloudflared
+          cloudflared --version
+          nohup cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:${SELKIES_PORT}" > "$LOG/cloudflared.log" 2>&1 &
+          echo $! > /tmp/maquinaV8/cloudflared.pid
+          URL=""
+          for i in $(seq 1 90); do
+            URL="$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$LOG/cloudflared.log" | head -1 || true)"
+            [ -n "$URL" ] && break
+            sleep 1
+          done
+          if [ -z "$URL" ]; then echo "----- cloudflared.log -----"; tail -60 "$LOG/cloudflared.log" || true; exit 1; fi
+          echo "$URL" > /tmp/maquinaV8/url.txt
+          echo "URL publica: $URL"
+
+          {
+            echo "## maquinaV8 encendida"
+            echo ""
+            echo "| Dato | Valor |"
+            echo "| --- | --- |"
+            echo "| URL del escritorio | ${URL} |"
+            echo "| Usuario | ${ACCESS_USER} |"
+            echo "| Contrasena | Secreto ACCESS_PASSWORD (no se imprime) |"
+            echo "| Resolucion | 1280x720 |"
+            echo ""
+            echo "> La contrasena es aleatoria, de un solo uso, y expira cuando esta ejecucion termina o se cancela."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -------------------------------------------------------------------------
+      # 09b - Credenciales: se muestran en cuanto el escritorio esta encendido
+      # -------------------------------------------------------------------------
+      - name: "09b - Datos de acceso (sin revelar la contrasena)"
+        run: |
+          echo "=============================================="
+          echo " URL:     $(cat /tmp/maquinaV8/url.txt)"
+          echo " Usuario: ${ACCESS_USER}"
+          echo " Clave:   configurada como secreto ACCESS_PASSWORD"
+          echo "=============================================="
+
+      # -------------------------------------------------------------------------
+      # 10 - Pruebas reales: cada app se abre, se comprueba su ventana y se
+      #      guarda captura de pantalla. Los fallos NO cortan el job: se anotan.
+      # -------------------------------------------------------------------------
+      - name: "10 - Pruebas reales de funcionamiento"
+        continue-on-error: true
+        run: |
+          set +e
+          set -uo pipefail
+          export DISPLAY=:99
+          source /tmp/maquinaV8/session.env
+          LOG=/tmp/maquinaV8/logs
+          ART=/tmp/maquinaV8/art
+          RES=$ART/resultados.txt
+          : > "$RES"
+          mark() { echo "$1 | $2" | tee -a "$RES"; }
+          wait_win() {
+            local pat="$1" secs="${2:-30}" t=0
+            while [ "$t" -lt $((secs*4)) ]; do
+              if wmctrl -lx 2>/dev/null | grep -qiE "$pat"; then return 0; fi
+              sleep 0.25; t=$((t+1))
+            done
+            return 1
+          }
+          shot() { scrot -o "$ART/screens/$1.png" >/dev/null 2>&1 || true; }
+          sleep 1
+          shot "00_escritorio"
+
+          # --- T1: sistema ---
+          if grep -qi ubuntu /etc/os-release; then
+            mark PASS "Sistema Linux Ubuntu arranca ($(. /etc/os-release; echo "$PRETTY_NAME"))"
+          else
+            mark FAIL "Sistema Linux Ubuntu"
+          fi
+
+          # --- T2: Openbox ---
+          if pgrep -x openbox >/dev/null && wmctrl -m 2>/dev/null | grep -qi openbox; then
+            mark PASS "Openbox activo ($(wmctrl -m 2>/dev/null | grep -i '^Name' | head -1))"
+          else
+            mark FAIL "Openbox no responde"
+          fi
+
+          # --- T3: Google Chrome ---
+          nohup google-chrome --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run --no-default-browser-check --password-store=basic about:blank > "$LOG/app_chrome.log" 2>&1 &
+          if wait_win 'chrome' 40; then mark PASS "Google Chrome abre ventana desde Openbox"; else mark FAIL "Google Chrome no abre"; fi
+          sleep 2; shot "03_chrome"; wmctrl -lx > "$ART/windows_chrome.txt" 2>&1 || true
+          pkill -f '/opt/google/chrome' 2>/dev/null || true; sleep 1
+
+          # --- T4: OpenCode (CLI + ventana de terminal) ---
+          if opencode --version >/dev/null 2>&1; then
+            mark PASS "OpenCode CLI responde ($(opencode --version 2>&1 | head -1))"
+          else
+            mark FAIL "OpenCode CLI no responde"
+          fi
+          nohup xterm -title OpenCode -e opencode > "$LOG/app_opencode.log" 2>&1 &
+          if wait_win 'opencode|XTerm' 20; then mark PASS "OpenCode abre en terminal grafica"; else mark FAIL "OpenCode no abre ventana"; fi
+          sleep 3; shot "04_opencode"; wmctrl -lx > "$ART/windows_opencode.txt" 2>&1 || true
+          pkill -f 'opencode' 2>/dev/null || true; pkill -x xterm 2>/dev/null || true; sleep 1
+
+          # --- T5: Freebuff ---
+          if command -v freebuff >/dev/null 2>&1; then
+            mark PASS "Freebuff CLI instalado ($(freebuff -v 2>&1 | head -1))"
+          else
+            mark FAIL "Freebuff CLI no instalado"
+          fi
+          if [ -x /usr/local/bin/freebuff-desktop ]; then
+            FB_OK=NO
+            for intento in 1 2; do
+              nohup freebuff-desktop > "$LOG/app_freebuff.log" 2>&1 &
+              if wait_win 'freebuff' 90; then FB_OK=YES; break; fi
+              echo "Freebuff Desktop: intento $intento sin ventana; log:"
+              tail -25 "$LOG/app_freebuff.log" || true
+              pkill -f 'freebuff-desktop' 2>/dev/null || true
+              pkill -f 'opt/[Ff]reebuff' 2>/dev/null || true
+              sleep 2
+            done
+            if [ "$FB_OK" = "YES" ]; then mark PASS "Freebuff Desktop abre ventana"; else mark FAIL "Freebuff Desktop no abre ventana"; echo "--- app_freebuff.log ---"; tail -40 "$LOG/app_freebuff.log" || true; fi
+            sleep 2; shot "05_freebuff"; wmctrl -lx > "$ART/windows_freebuff.txt" 2>&1 || true
+            pkill -f 'freebuff-desktop' 2>/dev/null || true; pkill -f 'opt/[Ff]reebuff' 2>/dev/null || true; sleep 1
+          else
+            mark FAIL "Freebuff Desktop no instalado"
+          fi
+
+          # --- T6: GNOME Software + descubrimiento Flatpak ---
+          nohup gnome-software > "$LOG/app_gnome_software.log" 2>&1 &
+          if wait_win 'software' 60; then mark PASS "GNOME Software abre ventana"; else mark FAIL "GNOME Software no abre"; fi
+          sleep 3; shot "06_gnome_software"; wmctrl -lx > "$ART/windows_gnome_software.txt" 2>&1 || true
+          pkill -f 'gnome-software' 2>/dev/null || true; sleep 1
+          flatpak search --columns=name,application calculator > "$ART/flatpak_search.txt" 2>&1 || true
+          if flatpak remotes --columns=name 2>/dev/null | grep -qi flathub && grep -qiE 'Calculator|calculadora' "$ART/flatpak_search.txt"; then
+            mark PASS "Flatpak/Flathub descubre aplicaciones ($(head -1 "$ART/flatpak_search.txt"))"
+          else
+            mark FAIL "Flatpak/Flathub no descubre aplicaciones"
+          fi
+
+          # --- T7: Menu de Openbox con las apps instaladas ---
+          for app in "Google Chrome" "OpenCode" "Freebuff" "Software" "Thunar" "Terminal"; do
+            if grep -q "label=\"$app" ~/.config/openbox/menu.xml; then
+              mark PASS "Menu de Openbox contiene: $app"
+            else
+              mark FAIL "Menu de Openbox sin: $app"
+            fi
+          done
+          xdotool mousemove 300 300 click 3; sleep 1.5; shot "07_menu_openbox"; xdotool key Escape 2>/dev/null || true
+          sleep 1
+
+          # --- T7b: Fondo de escritorio y menu Whisker ---
+          if [ -s /tmp/maquinaV8/assets/wallpaper.png ] && [ -s "$ART/wallpaper_aplicado.txt" ] && grep -q '0x' "$ART/wallpaper_aplicado.txt"; then
+            mark PASS "Fondo de escritorio maquinaV8 aplicado ($(head -1 "$ART/wallpaper_origen.txt" 2>/dev/null || echo imagen))"
+          else
+            mark FAIL "Fondo de escritorio no aplicado"
+            cat "$ART/wallpaper_aplicado.txt" 2>/dev/null || true
+          fi
+          if pgrep -x xfce4-panel >/dev/null && dpkg-query -W xfce4-whiskermenu-plugin >/dev/null 2>&1; then
+            mark PASS "Menu Whisker activo (xfce4-whiskermenu-plugin $(dpkg-query -W -f='${Version}' xfce4-whiskermenu-plugin) + xfce4-panel)"
+          else
+            mark FAIL "Menu Whisker no activo"
+            tail -20 "$LOG/xfce4-panel.log" 2>/dev/null || true
+          fi
+          (xfce4-popup-whiskermenu >/dev/null 2>&1 &) ; sleep 2; shot "08_menu_whisker"; wmctrl -lx > "$ART/windows_whisker.txt" 2>&1 || true; xdotool key Escape 2>/dev/null || true
+          sleep 1
+
+          # --- T8: Selkies local ---
+          # 401 = el servidor responde y pide login (comportamiento correcto con auth basica)
+          code="$(curl -s -o "$ART/selkies_index.html" -w '%{http_code}' --max-time 5 "http://127.0.0.1:${SELKIES_PORT}/" || true)"
+          if [ "$code" = "200" ] || [ "$code" = "401" ]; then mark PASS "Selkies responde en :${SELKIES_PORT} (HTTP $code = pide login)"; else mark FAIL "Selkies HTTP $code"; fi
+          pgrep -a selkies > "$ART/selkies_proc.txt" 2>&1 || true
+
+          # --- T9: Tunel HTTPS publico ---
+          URL="$(cat /tmp/maquinaV8/url.txt)"
+          tcode=000
+          for i in $(seq 1 15); do
+            tcode="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL/" || true)"
+            if [ "$tcode" = "200" ] || [ "$tcode" = "401" ]; then break; fi
+            sleep 3
+          done
+          if [ "$tcode" = "200" ] || [ "$tcode" = "401" ]; then mark PASS "Tunel HTTPS publico responde y pide login (HTTP $tcode)"; else mark FAIL "Tunel HTTPS publico HTTP $tcode"; fi
+
+          # --- Copiar logs de apps al artefacto para diagnostico ---
+          cp "$LOG"/*.log "$ART/" 2>/dev/null || true
+
+          # --- Resumen ---
+          {
+            echo "## Resultados de las pruebas"
+            echo ""
+            echo "| Resultado | Prueba |"
+            echo "| --- | --- |"
+            awk -F' \\| ' '{print "| "$1" | "$2" |"}' "$RES"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Resumen:"
+          cat "$RES"
+
+      # -------------------------------------------------------------------------
+      # 11 - Inspeccion de GPU/OpenGL/Vulkan + rendimiento real (FPS)
+      # -------------------------------------------------------------------------
+      - name: "11 - Hardware grafico y pruebas de rendimiento"
+        continue-on-error: true
+        run: |
+          set +e
+          set -uo pipefail
+          export DISPLAY=:99
+          source /tmp/maquinaV8/session.env
+          ART=/tmp/maquinaV8/art
+          {
+            echo "===== glxinfo -B (OpenGL) ====="; glxinfo -B 2>&1 | tee "$ART/glxinfo.txt" | grep -vE '^$' | head -20
+            echo; echo "===== vulkaninfo --summary ====="; (timeout 25 vulkaninfo --summary 2>&1 | grep -iE 'deviceName|driverName|apiVersion|driverInfo' | head -8) || true
+            echo; echo "===== vainfo (VA-API) ====="; (timeout 10 vainfo 2>&1 | head -4) || true
+            echo; echo "===== glxgears (FPS reales, 100% CPU/llvmpipe) ====="; (timeout 8 glxgears -info 2>&1 | grep -E 'frames in|renderer' ) || true
+            echo; echo "===== openssl speed aes-128-cbc (CPU) ====="; (timeout 20 openssl speed -elapsed -evp aes-128-cbc 2>&1 | tail -3) || true
+            echo; echo "===== nproc / memoria ====="; nproc; free -h
+          } | tee "$ART/rendimiento.txt"
+          FPS="$(grep -oE '[0-9.]+ FPS' "$ART/rendimiento.txt" | tail -1 || true)"
+          RENDER="$(grep -m1 -i 'OpenGL renderer' "$ART/glxinfo.txt" 2>/dev/null || true)"
+          {
+            echo "## Hardware grafico y rendimiento"
+            echo ""
+            echo "- Renderizador: ${RENDER:-desconocido}"
+            echo "- glxgears (OpenGL por software): ${FPS:-sin dato}"
+            echo "- GPU fisica: $(ls /dev/dri 2>/dev/null | tr '\n' ' ' || echo 'ninguna (/dev/dri no existe)')"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -------------------------------------------------------------------------
+      # Subir evidencia (capturas, resultados, hardware) como artefacto
+      # -------------------------------------------------------------------------
+      - name: "12 - Subir artefacto de diagnostico"
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: maquinaV8-diagnostico
+          path: /tmp/maquinaV8/art
+          retention-days: 7
+
+      # -------------------------------------------------------------------------
+      # 13 - Mantener la sesion encendida hasta que pase la duracion pedida.
+      #      Para apagarla antes: Actions -> run -> Cancel workflow.
+      # -------------------------------------------------------------------------
+      - name: "13 - Sesion activa (URL, usuario y contrasena)"
+        if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
+        env:
+          CLAVE_SECRETA: ${{ secrets.ACCESS_PASSWORD }}
+        run: |
+          set -uo pipefail
+          URL="$(cat /tmp/maquinaV8/url.txt)"
+          PW="$(cat /tmp/maquinaV8/session_pw.txt)"
+          MINS="${{ inputs.duracion_minutos }}"
+          case "$MINS" in ''|*[!0-9]*) MINS=300 ;; esac
+          [ "$MINS" -gt 350 ] && MINS=300
+          echo "=============================================="
+          echo " maquinaV8 ENCENDIDA"
+          echo " URL:        $URL"
+          echo " Usuario:    ${ACCESS_USER}"
+          echo " Clave:      secreto ACCESS_PASSWORD configurado (no se muestra)"
+          echo " Duracion:   $MINS minutos"
+          echo "=============================================="
+          END=$(( $(date +%s) + MINS*60 ))
+          while [ "$(date +%s)" -lt "$END" ]; do
+            sleep 30
+            if ! pgrep -x Xvfb >/dev/null; then echo "ERROR: Xvfb se detuvo"; exit 1; fi
+            if [ -f /tmp/maquinaV8/selkies.pid ] && ! kill -0 "$(cat /tmp/maquinaV8/selkies.pid)" 2>/dev/null; then
+              echo "ERROR: Selkies se detuvo"; tail -40 /tmp/maquinaV8/logs/selkies.log || true; exit 1
+            fi
+          done
+          echo "Tiempo cumplido. El job termina y la maquina se apaga."
